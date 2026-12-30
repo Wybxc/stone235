@@ -6,7 +6,9 @@ const target = 'wasm32-unknown-unknown'
 const binary = testing ? '.build/test.wasm' : '.build/core.wasm'
 mkdirSync('.build', {recursive:true})
 if(process.env.CF_PAGES === '1'){
-  execFileSync('rustup',['target','add',target],{stdio:'inherit'})
+  execFileSync('sh',['scripts/pages.sh'],{stdio:'inherit'})
+  process.env.PATH = process.env.HOME+'/.cargo/bin:'+process.env.PATH
+  process.env.RUSTUP_TOOLCHAIN = '1.90.0'
 }
 execFileSync('rustc', [
   '--target',target,'--crate-type','cdylib','-O','-C','strip=symbols','-C','lto=fat',
