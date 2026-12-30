@@ -2,6 +2,71 @@ const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2
 const workerURL=URL.createObjectURL(new Blob([$('engine').textContent+'\nonmessage=think'],{type:'text/javascript'}))
 let historyList,controllers,seen,current,player,over,pass,job,timer,mark=-1,hover=-1,paused=false,hints=false
 let showDanger=false,threats=new Set()
+let replay=null
+function replayControls(on){
+ $('gameTools').hidden=$('gameActions').hidden=on
+ $('timeline').hidden=$('transport').hidden=!on
+}
+function enterReplay(){
+ if(replay||historyList.length<2)return
+ replay={index:historyList.length-1,clock:null,mark,hints}
+ cancel()
+ replayControls(true)
+ board.style.cursor='default'
+ $('progress').max=replay.index
+ seek(replay.index)
+ $('progress').focus({preventScroll:true})
+}
+function stopPlayback(){
+ clearInterval(replay.clock)
+ replay.clock=null
+ $('autoplay').textContent='播放'
+}
+function seek(index,playing=false){
+ const last=historyList.length-1
+ const n=replay.index=Math.max(0,Math.min(last,index))
+ if(!playing||n===last)stopPlayback()
+ const move=historyList[n], v=score(move.b)
+ $('progress').value=n
+ $('progress').setAttribute('aria-valuetext',n?'第 '+n+' 手':'开局')
+ $('first').disabled=$('previous').disabled=n===0
+ $('last').disabled=$('next').disabled=n===last
+ const side=move.p===1?'黑':'白'
+ $('turn').textContent='回放 · '+(n?side+'棋':'开局')+(move.taken?.length?' 提'+move.taken.length:'')
+ $('count').textContent=n+' / '+last+' 手'
+ document.querySelectorAll('.row').forEach((el,j)=>{
+  el.classList.toggle('active',n>0&&move.p===j+1)
+  el.querySelector('strong').textContent=v[j+1]
+ })
+ // Only positions up to this move count for the repetition rule.
+ threats=showDanger?threatenedStones(move.b,new Set(historyList.slice(0,n+1).map(m=>m.key))):new Set()
+ paint()
+}
+function togglePlayback(){
+ if(replay.clock!==null){stopPlayback();return}
+ if(replay.index===historyList.length-1)seek(0)
+ $('autoplay').textContent='暂停'
+ replay.clock=setInterval(()=>seek(replay.index+1,true),850)
+}
+function exitReplay(){
+ stopPlayback()
+ const saved=replay
+ replay=null
+ replayControls(false)
+ run(paused)
+ if(saved.hints){
+  hints=true
+  mark=saved.mark
+  if(mark<0)analyze()
+  else{
+   $('hint').setAttribute('aria-pressed','true')
+   $('hint').querySelector('span').textContent='隐藏推荐'
+   paint()
+  }
+ }
+ $('review').focus({preventScroll:true})
+}
+$('progress').oninput=e=>seek(e.target.valueAsNumber)
 function refreshThreats(){
  threats=showDanger&&!over?threatenedStones(current.b,seen):new Set()
 }
@@ -35,6 +100,7 @@ function start(black='human',white='bot'){
  run()
 }
 function back(){
+ if(replay)return
  let n=historyList.length-1
  if(!n)return
  if(!sameMode())while(n>0&&isBot(historyList[n].p))n--
@@ -65,7 +131,7 @@ function run(stop=false){
   el.querySelector('b').textContent=isBot(j+1)?'电脑':sameMode()?'玩家':'你'
   el.querySelector('strong').textContent=v[j+1]
  })
- $('undo').disabled=historyList.length===1
+ $('review').disabled=$('undo').disabled=historyList.length===1
  $('resume').hidden=over||(!paused&&!automatic)
  $('resume').textContent=paused?'继续':'暂停'
  $('hint').hidden=!$('resume').hidden
@@ -93,6 +159,7 @@ function analyze(){
  w.postMessage([current.b,player,seen])
 }
 function put(i){
+ if(replay)return
  const m=play(current.b,player,i,seen)
  if(m){historyList.push(m);run()}
 }
@@ -102,7 +169,7 @@ function locate(e){
 }
 board.onclick=e=>{if(!over&&!isBot())put(locate(e))}
 board.onpointerdown=e=>{
- if(e.pointerType==='touch'&&showDanger&&e.isPrimary&&!over&&!isBot()){
+ if(!replay&&e.pointerType==='touch'&&showDanger&&e.isPrimary&&!over&&!isBot()){
   hover=locate(e);paint()
  }
 }
@@ -110,13 +177,24 @@ board.onpointerup=board.onpointercancel=e=>{
  if(e.pointerType==='touch'&&hover!==-1){hover=-1;paint()}
 }
 board.onpointermove=e=>{
- if(over||isBot()||(e.pointerType==='touch'&&(!showDanger||!e.isPrimary)))return
+ if(replay||over||isBot()||(e.pointerType==='touch'&&(!showDanger||!e.isPrimary)))return
  const i=locate(e)
  if(hover!==i){hover=i;paint()}
 }
 board.onpointerleave=()=>{hover=-1;paint()}
 document.onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return
+ if(replay){
+  if(e.key==='Escape')exitReplay()
+  else if(e.key==='ArrowLeft')seek(replay.index-1)
+  else if(e.key==='ArrowRight')seek(replay.index+1)
+  else if(e.key==='Home')seek(0)
+  else if(e.key==='End')seek(historyList.length-1)
+  else if(e.key===' '&&e.target.tagName!=='BUTTON')togglePlayback()
+  else return
+  e.preventDefault()
+  return
+ }
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();back();return}
  if(over||isBot()||e.target!==board)return
  if(e.key==='Enter'){put(hover);return}
@@ -152,15 +230,16 @@ function wood(){
  for(const [x,y] of [[3,3],[9,3],[6,6],[3,9],[9,9]])dot(c,x*100,y*100,8,'#4c2b10')
 }
 function paint(){
+ const position=replay?historyList[replay.index]:current
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(paper,0,0)
  ctx.scale(board.width/1200,board.width/1200)
  for(const i of points){
-  const x=100*(i%11+1),y=100*((i/11|0)+1),p=current.b[i]
+  const x=100*(i%11+1),y=100*((i/11|0)+1),p=position.b[i]
   if(!p&&i===mark){
    dot(ctx,x,y,34,'#fff6cf99');ctx.strokeStyle='#b72e17';ctx.lineWidth=6;ctx.stroke();dot(ctx,x,y,10,'#b72e17')
   }
   if(!p&&i!==hover)continue
-  const preview=p?null:play(current.b,player,i,seen)
+  const preview=p?null:play(position.b,player,i,seen)
   if(!p&&!preview){
    ctx.strokeStyle='#b12c17';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x-16,y-16);ctx.lineTo(x+16,y+16);ctx.moveTo(x-16,y+16);ctx.lineTo(x+16,y-16);ctx.stroke();continue
   }
@@ -180,7 +259,7 @@ function paint(){
    }
    ctx.stroke();ctx.restore()
   }
-  if(i===current.i)dot(ctx,x,y,8,p===1?'#ff7651':'#ba331d')
+  if(i===position.i)dot(ctx,x,y,8,p===1?'#ff7651':'#ba331d')
  }
 }
 function landscape(c,mini){

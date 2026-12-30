@@ -18,10 +18,22 @@
 <div class="row"><i class="stone"></i><div><b></b><small>黑方</small></div><strong></strong></div>
 <div class="row"><i class="stone white"></i><div><b></b><small>白方 +2</small></div><strong></strong></div>
 </div>
-<div class="tools"><button id="danger" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i>受攻提示</button>
+<div class="tools" id="gameTools"><button id="danger" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i>受攻提示</button>
 <button id="hint" onclick="suggest()"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>AI 推荐</span></button><button hidden id="resume" onclick="run(!paused)">继续</button></div>
-<div class="actions"><button id="undo" class="primary" onclick="back()"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v4"/></svg>悔棋</button>
+<div class="actions" id="gameActions"><button id="undo" class="primary" onclick="back()"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v4"/></svg>悔棋</button>
+<button id="review" onclick="enterReplay()"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l4 2"/></svg>回放</button>
 <button onclick="openNewGame()"><svg viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg>新局</button></div>
+<div id="timeline" hidden>
+ <input id="progress" type="range" min="0" step="1" aria-label="回放手数">
+ <button id="returnGame" onclick="exitReplay()">退出回放</button>
+</div>
+<div id="transport" hidden>
+ <button id="first" aria-label="开局" onclick="seek(0)"><svg viewBox="0 0 24 24"><path d="M5 5v14M18 5l-9 7 9 7"/></svg></button>
+ <button id="previous" aria-label="上一手" onclick="seek(replay.index-1)"><svg viewBox="0 0 24 24"><path d="m16 5-8 7 8 7"/></svg></button>
+ <button id="autoplay" class="primary" onclick="togglePlayback()">播放</button>
+ <button id="next" aria-label="下一手" onclick="seek(replay.index+1)"><svg viewBox="0 0 24 24"><path d="m8 5 8 7-8 7"/></svg></button>
+ <button id="last" aria-label="最新一手" onclick="seek(historyList.length-1)"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l9 7-9 7"/></svg></button>
+</div>
 </aside></div></main>
 <dialog id="newgame" aria-labelledby="newtitle">
 <div class="head"><h2 id="newtitle">新局</h2><button aria-label="关闭" onclick="newgame.close()">✕</button></div>

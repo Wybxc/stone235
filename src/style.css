@@ -66,3 +66,14 @@ body{padding:20px 0 28px}main{width:min(92vw,66svh,640px)}.game{display:flex;fle
 .choice input:checked+span{background:#fffdf5;color:var(--red);box-shadow:0 1px 4px #52340c26;font-weight:600}
 .choice input:focus-visible+span{outline:2px solid var(--red)}
 .tools #resume{height:auto;font-size:14px}
+
+#gameActions{gap:8px}
+#gameActions button{gap:5px;padding:8px 2px;white-space:nowrap;font-size:14px}
+#gameActions svg{width:18px}
+#timeline,#transport{display:flex;align-items:center;gap:6px}
+#timeline{min-height:42px}
+#progress{min-width:0;flex:1;height:32px;margin:0;accent-color:var(--red);cursor:pointer}
+#returnGame{font-size:14px;padding:10px 3px 10px 8px;color:var(--red)}
+#transport button{flex:1;padding:0;height:50px;border:1px solid var(--line)}
+#transport #autoplay{flex:1.6}
+@media(max-width:760px),(max-aspect-ratio:4/5){#transport button{height:45px}}
