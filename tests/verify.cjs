@@ -10,7 +10,7 @@ for(let j=0;j<20;j++){
  for(let n=0;n<150;n++){
  const moves=[];let off=0;for(const key of seen){buf.set(Array.from(key,Number),off);off+=121}
  buf.set(new Uint8Array(121))
- if(api.check(ptr,seen.size,p,121)!==margin(b,p))throw Error('score')
+ if(api.check(ptr,seen.size,p,121)!==2*margin(b,p))throw Error('score')
  for(const i of points)if(!b[i]){
   buf.set(new Uint8Array(121))
   const x=play(b,p,i,seen),y=api.check(ptr,seen.size,p,i)

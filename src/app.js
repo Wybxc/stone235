@@ -124,7 +124,7 @@ function run(stop=false){
  const status=paused?'已暂停':automatic?side+'思考中':sameMode()?side+'落子':isBot()?'电脑思考中':'轮到你'
  const v=score(current.b)
  $('count').textContent='第 '+(historyList.length-(over?1:0))+' 手'
- $('turn').textContent=over?(v[1]===v[2]?'和棋':v[1]>v[2]?'黑方胜':'白方胜'):
+ $('turn').textContent=over?(v[1]>v[2]?'黑方胜':'白方胜'):
  (pass?(pass===1?'黑':'白')+'方停着 · ':'')+status
  document.querySelectorAll('.row').forEach((el,j)=>{
   el.classList.toggle('active',!over&&player===j+1)

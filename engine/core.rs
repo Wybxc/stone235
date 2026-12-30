@@ -60,9 +60,10 @@ fn score(x: u128) -> i32 {
     }
     n
 }
-const WHITE_BONUS: i32 = 1;
-fn margin(b: Board, p: usize) -> i32 {
-    (score(b[0]) - score(b[1]) - WHITE_BONUS) * if p == 0 { 1 } else { -1 }
+// Store utility in half-points for exact comparisons in the endgame.
+const WHITE_BONUS_X2: i32 = 3;
+fn margin_x2(b: Board, p: usize) -> i32 {
+    (2 * (score(b[0]) - score(b[1])) - WHITE_BONUS_X2) * if p == 0 { 1 } else { -1 }
 }
 fn locked(live: u128) -> u128 {
     sandwich(live) & !alive(ALL ^ live)
@@ -219,7 +220,7 @@ fn rollout(
     let mut pass = false;
     for _ in 0..190 {
         if len == 0 {
-            return Some(margin(b, root));
+            return Some(margin_x2(b, root));
         }
         let own = locked(alive(b[p]));
         let opp = locked(alive(b[p ^ 1]));
@@ -258,7 +259,7 @@ fn rollout(
             pool.swap(idx, n - 1)
         }
         if !moved && pass {
-            return Some(margin(b, root));
+            return Some(margin_x2(b, root));
         }
         pass = !moved;
         p ^= 1;
@@ -299,7 +300,7 @@ fn solve(
         return Some(best);
     }
     if pass || empty(b) == 0 {
-        return Some((margin(b, p), 121));
+        return Some((margin_x2(b, p), 121));
     }
     Some((
         -solve(b, p ^ 1, h, -beta, -alpha, true, remaining, d + 1)?.0,
@@ -412,12 +413,12 @@ fn search(mut h: Vec<Board>, p: usize, iterations: u32, seed: u32) -> u32 {
         }
         let t = &tree[id];
         let diff = if t.done {
-            Some(margin(t.b, p))
+            Some(margin_x2(t.b, p))
         } else {
             rollout(&map, t.b, t.p, &mut h, p, &mut rng)
         };
         if let Some(v) = diff {
-            let r = 0.72 * (v as f64 / scale).tanh() + 0.28 * v.signum() as f64;
+            let r = 0.72 * (v as f64 * 0.5 / scale).tanh() + 0.28 * v.signum() as f64;
             let r = (r * 1e10).round() / 1e10;
             for &k in &path {
                 let c = &mut tree[k];
@@ -463,7 +464,7 @@ pub extern "C" fn check(ptr: *mut u8, n: usize, p: usize, i: usize) -> i32 {
     let h = read(ptr, n);
     let b = h[n - 1];
     if i == 121 {
-        return margin(b, p - 1);
+        return margin_x2(b, p - 1);
     }
     if let Some(t) = play(b, p - 1, i, &h) {
         for j in 0..121 {
