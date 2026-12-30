@@ -1,0 +1,91 @@
+import { dot, gradient, landscape, wood } from './artwork'
+import { element } from './dialogs'
+import type { Frame, Side } from '../game/session'
+export const board = element<HTMLCanvasElement>('board')
+const ctx = board.getContext('2d')!,
+  paper = document.createElement('canvas')
+export function resize() {
+  wood(board, paper)
+  landscape(element<HTMLCanvasElement>('land'), false)
+  landscape(element<HTMLCanvasElement>('art'), true)
+}
+export function at(x: number, y: number) {
+  return x < 0 || x >= 11 || y < 0 || y >= 11 ? -1 : y * 11 + x
+}
+export function locate(e: MouseEvent) {
+  const r = board.getBoundingClientRect(),
+    x = ((e.clientX - r.left) * 12) / r.width - 1,
+    y = ((e.clientY - r.top) * 12) / r.height - 1
+  return Math.hypot(x - Math.round(x), y - Math.round(y)) < 0.49
+    ? at(Math.round(x), Math.round(y))
+    : -1
+}
+export function paint(
+  position: Frame,
+  mark: number,
+  hover: number,
+  showDanger: boolean,
+  player: Side,
+  preview: number,
+) {
+  const threats = showDanger ? position.threats : new Set<number>()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.drawImage(paper, 0, 0)
+  ctx.scale(board.width / 1200, board.width / 1200)
+  for (let i = 0; i < 121; i++) {
+    const x = 100 * ((i % 11) + 1),
+      y = 100 * (((i / 11) | 0) + 1),
+      p = position.b[i]
+    if (!p && i === mark) {
+      dot(ctx, x, y, 34, '#fff6cf99')
+      ctx.strokeStyle = '#b72e17'
+      ctx.lineWidth = 6
+      ctx.stroke()
+      dot(ctx, x, y, 10, '#b72e17')
+    }
+    if (!p && i !== hover) continue
+    if (!p && !preview) {
+      ctx.strokeStyle = '#b12c17'
+      ctx.lineWidth = 6
+      ctx.beginPath()
+      ctx.moveTo(x - 16, y - 16)
+      ctx.lineTo(x + 16, y + 16)
+      ctx.moveTo(x - 16, y + 16)
+      ctx.lineTo(x + 16, y - 16)
+      ctx.stroke()
+      continue
+    }
+    ctx.save()
+    if (!p) ctx.globalAlpha = 0.4
+    ctx.shadowColor = '#36180088'
+    ctx.shadowBlur = board.width / 120
+    ctx.shadowOffsetY = board.width / 160
+    dot(
+      ctx,
+      x,
+      y,
+      44,
+      gradient(
+        ctx.createRadialGradient(x - 14, y - 18, 1, x - 5, y - 7, 53),
+        (p || player) === 1
+          ? ['#777674', '#383736', '#1c1c1b', '#090909', '#393733']
+          : ['#fff', '#fffefa', '#f4f3ed', '#d4cec3', '#b9b2a5'],
+      ),
+    )
+    ctx.restore()
+    if (threats.has(i) || (!p && preview === 2)) {
+      ctx.save()
+      ctx.strokeStyle = p === 1 ? '#ff9971' : '#be321c'
+      ctx.lineWidth = p ? 6 : 8
+      ctx.beginPath()
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2
+        ctx.moveTo(x + 32 * Math.cos(a - 0.56), y + 32 * Math.sin(a - 0.56))
+        ctx.arc(x, y, 32, a - 0.56, a + 0.56)
+      }
+      ctx.stroke()
+      ctx.restore()
+    }
+    if (i === position.i) dot(ctx, x, y, 8, p === 1 ? '#ff7651' : '#ba331d')
+  }
+}

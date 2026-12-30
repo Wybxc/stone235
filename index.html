@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>二攻三活五得棋</title>
+  </head>
+  <body>
+    <canvas id="land"></canvas>
+    <main>
+      <header>
+        <h1>
+          <svg class="seal" viewBox="0 0 32 32">
+            <rect x="2" y="2" width="28" height="28" rx="3" />
+            <path d="M11 3v26M21 3v26M3 11h26M3 21h26" />
+            <circle cx="11" cy="11" r="4" fill="currentColor" />
+            <circle cx="21" cy="21" r="4" fill="#ac3825" /></svg
+          >二攻三活五得棋
+        </h1>
+        <nav aria-label="相关资料">
+          <button id="rulesButton">规则</button>
+          <button id="strategyButton">棋理</button>
+          <a href="https://github.com/Wybxc/stone235" target="_blank" rel="noopener noreferrer"
+            >GitHub</a
+          >
+        </nav>
+      </header>
+      <div class="game">
+        <div class="board-frame">
+          <div class="columns" aria-hidden="true">
+            <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span
+            ><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span>
+          </div>
+          <div class="rows" aria-hidden="true">
+            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span
+            ><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span>
+          </div>
+          <canvas
+            id="board"
+            aria-label="十一路棋盘，列从左到右 A 至 K，行从上到下 1 至 11"
+            tabindex="0"
+          ></canvas>
+        </div>
+        <aside>
+          <canvas id="art"></canvas>
+          <div id="status" aria-live="polite"><span id="turn"></span><span id="count"></span></div>
+          <div class="scores">
+            <div class="row">
+              <i class="stone"></i>
+              <div><b></b><small>黑方</small></div>
+              <strong></strong>
+            </div>
+            <div class="row">
+              <i class="stone white"></i>
+              <div><b></b><small>白方 +1.5</small></div>
+              <strong></strong>
+            </div>
+          </div>
+          <div class="tools" id="gameTools">
+            <button id="danger" type="button" role="switch" aria-checked="false">
+              <i aria-hidden="true"></i>受攻提示
+            </button>
+            <button id="hint">
+              <svg viewBox="0 0 24 24">
+                <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4" /></svg
+              ><span>AI 推荐</span></button
+            ><button hidden id="resume">继续</button><button hidden id="finish">自动收官</button>
+          </div>
+          <div class="actions" id="gameActions">
+            <button id="undo" class="primary">
+              <svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v4" /></svg>悔棋
+            </button>
+            <button id="review">
+              <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l4 2" /></svg>回放
+            </button>
+            <button id="newButton">
+              <svg viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6" /></svg>新局
+            </button>
+          </div>
+          <div id="timeline" hidden>
+            <input id="progress" type="range" min="0" step="1" aria-label="回放手数" />
+            <button id="returnGame">退出回放</button>
+          </div>
+          <div id="transport" hidden>
+            <button id="first" aria-label="开局">
+              <svg viewBox="0 0 24 24"><path d="M5 5v14M18 5l-9 7 9 7" /></svg>
+            </button>
+            <button id="previous" aria-label="上一手">
+              <svg viewBox="0 0 24 24"><path d="m16 5-8 7 8 7" /></svg>
+            </button>
+            <button id="autoplay" class="primary">播放</button>
+            <button id="next" aria-label="下一手">
+              <svg viewBox="0 0 24 24"><path d="m8 5 8 7-8 7" /></svg>
+            </button>
+            <button id="last" aria-label="最新一手">
+              <svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l9 7-9 7" /></svg>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <dialog id="newgame" aria-labelledby="newtitle">
+      <div class="head">
+        <h2 id="newtitle">新局</h2>
+        <button aria-label="关闭">✕</button>
+      </div>
+      <form id="settings">
+        <div class="side" role="group" aria-label="黑方">
+          <i class="stone"></i>黑方
+          <div class="choice">
+            <label
+              ><input type="radio" name="black" value="human" checked /><span>玩家</span></label
+            >
+            <label><input type="radio" name="black" value="bot" /><span>电脑</span></label>
+          </div>
+        </div>
+        <div class="side" role="group" aria-label="白方">
+          <i class="stone white"></i>白方
+          <div class="choice">
+            <label><input type="radio" name="white" value="human" /><span>玩家</span></label>
+            <label><input type="radio" name="white" value="bot" checked /><span>电脑</span></label>
+          </div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">开始对局</button></div>
+      </form>
+    </dialog>
+    <dialog id="rules">
+      <div class="head">
+        <h2>棋规</h2>
+        <button aria-label="关闭">✕</button>
+      </div>
+      {{rules}}
+    </dialog>
+    <dialog id="strategy" aria-labelledby="strategyTitle">
+      <div class="head">
+        <h2 id="strategyTitle">二攻三活五得棋·棋理</h2>
+        <select id="chapters" aria-label="棋理目录">
+          <option value="">目录</option>
+        </select>
+        <button aria-label="关闭">✕</button>
+      </div>
+      {{strategy}}
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
