@@ -57,3 +57,12 @@ body{padding:20px 0 28px}main{width:min(92vw,66svh,640px)}.game{display:flex;fle
 #danger,#hint{border:1px solid var(--line);color:#853822;background:#fff9ed65}
 #danger[aria-checked=true],#hint[aria-pressed=true]{background:#f5e6cb}
 @media(max-height:760px) and (min-width:761px){#art{height:10vh}aside{gap:14px}}
+
+.side{display:flex;align-items:center;gap:9px;margin-top:18px;white-space:nowrap}
+.choice{display:flex;flex:1;max-width:175px;margin-left:auto;background:#73542812;padding:3px;border-radius:8px}
+.choice label{flex:1;position:relative}
+.choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.choice span{display:block;text-align:center;padding:8px 0;border-radius:6px;color:#736552}
+.choice input:checked+span{background:#fffdf5;color:var(--red);box-shadow:0 1px 4px #52340c26;font-weight:600}
+.choice input:focus-visible+span{outline:2px solid var(--red)}
+.tools #resume{height:auto;font-size:14px}

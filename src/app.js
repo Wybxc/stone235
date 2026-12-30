@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2d'),paper=document.createElement('canvas')
 const workerURL=URL.createObjectURL(new Blob([$('engine').textContent+'\nonmessage=think'],{type:'text/javascript'}))
-let historyList,human,seen,current,player,over,pass,job,timer,mark=-1,hover=-1,paused=false,hints=false
+let historyList,controllers,seen,current,player,over,pass,job,timer,mark=-1,hover=-1,paused=false,hints=false
 let showDanger=false,threats=new Set()
 function refreshThreats(){
  threats=showDanger&&!over?threatenedStones(current.b,seen):new Set()
@@ -15,18 +15,31 @@ function cancel(){
  if(job)job.terminate()
  job=null;mark=hover=-1
 }
-function start(color){
+function isBot(side=player){return controllers[side]==='bot'}
+function sameMode(){return controllers[1]===controllers[2]}
+function openNewGame(){
+ const form=$('settings')
+ form.elements.black.value=controllers[1]
+ form.elements.white.value=controllers[2]
+ $('newgame').showModal()
+}
+$('settings').onsubmit=e=>{
+ e.preventDefault()
+ const fields=e.currentTarget.elements
+ start(fields.black.value,fields.white.value)
+}
+function start(black='human',white='bot'){
  $('newgame').close()
- human=color
+ controllers=[null,black,white]
  historyList=[{b:new Uint8Array(121),key:'0'.repeat(121),i:-1,p:2}]
  run()
 }
 function back(){
  let n=historyList.length-1
  if(!n)return
- while(n>0&&historyList[n].p!==human)n--
+ if(!sameMode())while(n>0&&isBot(historyList[n].p))n--
  historyList.length=Math.max(1,n)
- run(!n)
+ run(true)
 }
 function run(stop=false){
  cancel()
@@ -39,38 +52,42 @@ function run(stop=false){
   pass=player;player=3-player
   over=!legal(current.b,player,seen,true).length
  }
- paused=stop&&player!==human&&!over
+ paused=stop&&isBot()&&!over
+ const automatic=sameMode()&&isBot()
+ const side=player===1?'黑方':'白方'
+ const status=paused?'已暂停':automatic?side+'思考中':sameMode()?side+'落子':isBot()?'电脑思考中':'轮到你'
  const v=score(current.b)
  $('count').textContent='第 '+(historyList.length-(over?1:0))+' 手'
  $('turn').textContent=over?(v[1]===v[2]?'和棋':v[1]>v[2]?'黑方胜':'白方胜'):
- (pass?(pass===1?'黑':'白')+'方停着 · ':'')+(player===human?'轮到你':paused?'电脑执棋':'电脑思考中')
+ (pass?(pass===1?'黑':'白')+'方停着 · ':'')+status
  document.querySelectorAll('.row').forEach((el,j)=>{
   el.classList.toggle('active',!over&&player===j+1)
-  el.querySelector('b').textContent=human===j+1?'你':'电脑'
+  el.querySelector('b').textContent=isBot(j+1)?'电脑':sameMode()?'玩家':'你'
   el.querySelector('strong').textContent=v[j+1]
  })
  $('undo').disabled=historyList.length===1
- $('resume').hidden=!paused
- $('hint').hidden=paused
- $('hint').disabled=over||player!==human
- board.style.cursor=over||player!==human?'default':'pointer'
+ $('resume').hidden=over||(!paused&&!automatic)
+ $('resume').textContent=paused?'继续':'暂停'
+ $('hint').hidden=!$('resume').hidden
+ $('hint').disabled=over||isBot()
+ board.style.cursor=over||isBot()?'default':'pointer'
  refreshThreats();paint();analyze()
 }
 function suggest(){
- if(over||player!==human)return
+ if(over||isBot())return
  hints=!hints
- if(player===human){cancel();paint()}
+ cancel();paint()
  analyze()
 }
 function analyze(){
  $('hint').setAttribute('aria-pressed',hints)
  $('hint').querySelector('span').textContent=hints?'计算中…':'AI 推荐'
- if(over||paused||job||(human===player&&!hints))return
+ if(over||paused||job||(!isBot()&&!hints))return
  const t=performance.now(),w=job=new Worker(workerURL)
  w.onmessage=e=>{
   if(job!==w)return
   w.terminate()
-  if(player===human){job=null;mark=e.data;$('hint').querySelector('span').textContent='隐藏推荐';paint()}
+  if(!isBot()){job=null;mark=e.data;$('hint').querySelector('span').textContent='隐藏推荐';paint()}
   else timer=setTimeout(()=>{if(job===w)put(e.data)},Math.max(0,520-performance.now()+t))
  }
  w.postMessage([current.b,player,seen])
@@ -83,9 +100,9 @@ function locate(e){
  const r=board.getBoundingClientRect(),x=(e.clientX-r.left)*12/r.width-1,y=(e.clientY-r.top)*12/r.height-1
  return Math.hypot(x-Math.round(x),y-Math.round(y))<.49?at(Math.round(x),Math.round(y)):-1
 }
-board.onclick=e=>{if(!over&&player===human)put(locate(e))}
+board.onclick=e=>{if(!over&&!isBot())put(locate(e))}
 board.onpointerdown=e=>{
- if(e.pointerType==='touch'&&showDanger&&e.isPrimary&&!over&&player===human){
+ if(e.pointerType==='touch'&&showDanger&&e.isPrimary&&!over&&!isBot()){
   hover=locate(e);paint()
  }
 }
@@ -93,7 +110,7 @@ board.onpointerup=board.onpointercancel=e=>{
  if(e.pointerType==='touch'&&hover!==-1){hover=-1;paint()}
 }
 board.onpointermove=e=>{
- if(over||player!==human||(e.pointerType==='touch'&&(!showDanger||!e.isPrimary)))return
+ if(over||isBot()||(e.pointerType==='touch'&&(!showDanger||!e.isPrimary)))return
  const i=locate(e)
  if(hover!==i){hover=i;paint()}
 }
@@ -101,7 +118,7 @@ board.onpointerleave=()=>{hover=-1;paint()}
 document.onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();back();return}
- if(over||player!==human||e.target!==board)return
+ if(over||isBot()||e.target!==board)return
  if(e.key==='Enter'){put(hover);return}
  const delta={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
  if(delta){e.preventDefault();const j=hover<0?60:at(hover%11+delta[0],(hover/11|0)+delta[1]);if(j>=0)hover=j;paint()}
@@ -143,14 +160,14 @@ function paint(){
    dot(ctx,x,y,34,'#fff6cf99');ctx.strokeStyle='#b72e17';ctx.lineWidth=6;ctx.stroke();dot(ctx,x,y,10,'#b72e17')
   }
   if(!p&&i!==hover)continue
-  const preview=p?null:play(current.b,human,i,seen)
+  const preview=p?null:play(current.b,player,i,seen)
   if(!p&&!preview){
    ctx.strokeStyle='#b12c17';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x-16,y-16);ctx.lineTo(x+16,y+16);ctx.moveTo(x-16,y+16);ctx.lineTo(x+16,y-16);ctx.stroke();continue
   }
   ctx.save()
   if(!p)ctx.globalAlpha=.4
   ctx.shadowColor='#36180088';ctx.shadowBlur=board.width/120;ctx.shadowOffsetY=board.width/160
-  dot(ctx,x,y,44,gradient(ctx.createRadialGradient(x-14,y-18,1,x-5,y-7,53),(p||human)===1?['#777674','#383736','#1c1c1b','#090909','#393733']:['#fff','#fffefa','#f4f3ed','#d4cec3','#b9b2a5']))
+  dot(ctx,x,y,44,gradient(ctx.createRadialGradient(x-14,y-18,1,x-5,y-7,53),(p||player)===1?['#777674','#383736','#1c1c1b','#090909','#393733']:['#fff','#fffefa','#f4f3ed','#d4cec3','#b9b2a5']))
   ctx.restore()
   if(threats.has(i)||(preview&&showDanger&&previewThreat(preview,seen))){
    ctx.save()
@@ -196,4 +213,4 @@ function landscape(c,mini){
 }
 function resize(){wood();landscape($('land'),false);landscape($('art'),true);if(current)paint()}
 window.onresize=resize
-resize();start(1)
+resize();start()
