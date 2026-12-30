@@ -8,7 +8,11 @@
 <canvas id="land"></canvas>
 <main>
 <header><h1><svg class="seal" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="3"/><path d="M11 3v26M21 3v26M3 11h26M3 21h26"/><circle cx="11" cy="11" r="4" fill="currentColor"/><circle cx="21" cy="21" r="4" fill="#ac3825"/></svg>二攻三活五得棋</h1>
-<button onclick="rules.showModal()"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>规则</button></header>
+<nav aria-label="相关资料">
+<button onclick="rules.showModal()">规则</button>
+<button onclick="strategy.showModal()">棋理</button>
+<a href="https://github.com/Wybxc/stone235" target="_blank" rel="noopener noreferrer">GitHub</a>
+</nav></header>
 <div class="game">
 <div class="board-frame">
 <div class="columns" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span></div>
@@ -71,6 +75,11 @@
 <li>无合法落点时停着，双方连续停着或棋盘填满时终局。</li>
 <li>五连得分。 每组连续五子得1分，允许重复计数。白方补偿1分，平局白胜。</li>
 </ol></dialog>
+<dialog id="strategy" aria-labelledby="strategyTitle">
+<div class="head"><h2 id="strategyTitle">二攻三活五得棋·棋理</h2>
+<select id="chapters" aria-label="棋理目录"><option value="">目录</option></select>
+<button aria-label="关闭" onclick="strategy.close()">✕</button></div>
+{{strategy}}</dialog>
 <script id="engine">
 {{engine}}</script>
 <script>

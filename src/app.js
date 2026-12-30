@@ -337,3 +337,11 @@ function landscape(c,mini){
 function resize(){wood();landscape($('land'),false);landscape($('art'),true);if(current)paint()}
 window.onresize=resize
 resize();start()
+
+const chapters=document.querySelectorAll('#strategy h3')
+chapters.forEach((heading,i)=>$('chapters').add(new Option(heading.textContent,i)))
+$('chapters').onchange=e=>{
+ const heading=chapters[e.target.value]
+ if(heading)heading.scrollIntoView({block:'start'})
+ e.target.value=''
+}

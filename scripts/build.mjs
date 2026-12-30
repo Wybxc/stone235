@@ -21,11 +21,14 @@ if(!testing){
   const bridge = read('worker.js').replace('{{wasm}}',bytes.toString('base64'))
   const parts = {
     styles:read('style.css'),
+    strategy:read('strategy.html'),
     engine:read('rules.js')+read('search.js')+bridge,
     app:read('app.js')
   }
-  const html = read('index.html').replace(/{{(styles|engine|app)}}/g,(_,key)=>parts[key])
+  const html = read('index.html').replace(/{{(styles|strategy|engine|app)}}/g,(_,key)=>parts[key])
   mkdirSync('dist',{recursive:true})
-  writeFileSync('dist/index.html',html)
+  const license=readFileSync('LICENSE','utf8')
+  writeFileSync('dist/index.html',html+'\n<!--\n'+license+'\n-->\n')
+  writeFileSync('dist/LICENSE.txt',license)
   console.log('Built dist/index.html')
 }

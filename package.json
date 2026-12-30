@@ -2,6 +2,7 @@
   "name": "stone235",
   "version": "1.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "二攻三活五得棋",
   "engines": { "node": ">=20" },
   "scripts": {

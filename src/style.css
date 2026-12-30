@@ -89,3 +89,33 @@ body{padding:20px 0 28px}main{width:min(92vw,100vw - 48px,66svh,640px)}.game{dis
 #finish:hover{background:#932d1b}
 .tools.ready #danger{font-size:12px;gap:2px;padding-inline:0}
 .tools.ready #hint,.tools.ready #resume{order:1}
+
+header nav{display:flex;align-items:center;gap:clamp(6px,1.6vw,22px);white-space:nowrap}
+header nav button,header nav a{font:inherit;color:inherit;letter-spacing:0;text-decoration:none;padding:10px 2px}
+header nav a:hover{color:var(--red)}
+#strategy{padding:0;width:min(94vw,740px);max-height:88svh;overflow:hidden}
+#strategy[open]{display:flex;flex-direction:column}
+#strategy .head{padding:12px 16px 12px clamp(18px,5vw,46px);border-bottom:1px solid var(--line);gap:10px}
+#strategy h2{letter-spacing:.04em;font-size:clamp(16px,4vw,22px)}
+#chapters{margin-left:auto;width:68px;font:14px sans-serif;background:transparent;color:var(--red);border:1px solid var(--line);border-radius:6px;padding:6px;cursor:pointer}
+#strategy article{overflow:auto;overscroll-behavior:contain;padding:20px clamp(18px,5vw,46px) 36px;font:17px/1.9 var(--serif);scroll-padding-top:20px}
+#strategy h3{font-size:1.25em;color:var(--red);margin:2em 0 .5em;border-top:1px solid var(--line);padding-top:1em}
+#strategy h3:first-child{margin:0;border:0;padding:0}
+#strategy h4{font-size:1.1em;margin:1.4em 0 .4em}
+#strategy p{margin:.8em 0}
+#strategy em{font-style:normal;font-weight:bold;color:#933a27}
+#strategy ul{padding-left:1.3em}
+#strategy li::marker{color:var(--red)}
+#strategy blockquote{margin:1.5em 0 0;text-align:center;color:#883722;background:#a5411a0a;padding:1em 0;line-height:2.1}
+@media(max-width:500px){
+ header nav{font-size:14px}
+ h1{letter-spacing:.03em;font-size:clamp(17px,5.5vw,22px);gap:5px}
+ #strategy article{font-size:16px}
+ #strategy .head{padding:10px 8px 10px 16px;gap:4px}
+ #strategy .head button{padding:8px}
+}
+@media(max-width:359px){
+ header nav{font-size:13px;gap:4px}
+ #strategy h2{font-size:15px;letter-spacing:0}
+ #strategy blockquote{font-size:15px}
+}

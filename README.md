@@ -35,3 +35,11 @@ npm run build
 ## Cloudflare Pages
 
 生产分支为 `main`，根目录执行 `npm run build`，发布目录为 `dist`。推送到生产分支后由 Pages 构建部署。
+
+## 棋理
+
+网页顶部的「棋理」收录《二攻三活五得棋·棋理》全文，可按目录跳转至七个章节。正文保存在 [src/strategy.html](src/strategy.html)，随网页一同构建，支持离线阅读。
+
+## 开源协议
+
+本项目采用 [Apache License 2.0](LICENSE)。
