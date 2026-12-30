@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二攻三活五得棋</title>
+<style>
+{{styles}}</style>
+<canvas id="land"></canvas>
+<main>
+<header><h1><svg class="seal" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="3"/><path d="M11 3v26M21 3v26M3 11h26M3 21h26"/><circle cx="11" cy="11" r="4" fill="currentColor"/><circle cx="21" cy="21" r="4" fill="#ac3825"/></svg>二攻三活五得棋</h1>
+<button onclick="rules.showModal()"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>规则</button></header>
+<div class="game">
+<canvas id="board" aria-label="十一路棋盘" tabindex="0"></canvas>
+<aside>
+<canvas id="art"></canvas>
+<div id="status" aria-live="polite"><span id="turn"></span><span id="count"></span></div>
+<div class="scores">
+<div class="row"><i class="stone"></i><div><b></b><small>黑方</small></div><strong></strong></div>
+<div class="row"><i class="stone white"></i><div><b></b><small>白方 +2</small></div><strong></strong></div>
+</div>
+<div class="tools"><button id="danger" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i>受攻提示</button>
+<button id="hint" onclick="suggest()"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>AI 推荐</span></button><button hidden id="resume" onclick="run()">继续</button></div>
+<div class="actions"><button id="undo" class="primary" onclick="back()"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v4"/></svg>悔棋</button>
+<button onclick="newgame.showModal()"><svg viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 7M4 4v6h6"/></svg>新局</button></div>
+</aside></div></main>
+<dialog id="newgame"><div class="head"><h2>新局</h2><button aria-label="关闭" onclick="newgame.close()">✕</button></div><div class="actions"><button onclick="start(1)"><i class="stone"></i>执黑</button><button onclick="start(2)"><i class="stone white"></i>执白</button></div></dialog>
+<dialog id="rules"><div class="head"><h2>棋规</h2><button aria-label="关闭" onclick="rules.close()">✕</button></div>
+<ol>
+<li>使用11路棋盘，双方交替落子。</li>
+<li>横、纵及两个斜向均可形成连线。</li>
+<li>二连可攻。属于至少一条二连的棋子具有攻击能力。</li>
+<li>三连则活。属于至少一条三连的棋子不可被提走。</li>
+<li>夹击提子。被两枚紧邻的敌方具有攻击能力的棋子对向夹住的非活子将被提走。</li>
+<li>落子后先同时提走符合条件的敌子，再检查己方，禁止自杀。</li>
+<li>禁全同。禁止落子后重现此前出现过的棋盘局面。</li>
+<li>无合法落点时停着，双方连续停着或棋盘填满时终局。</li>
+<li>五连得分。每组连续五子得1分，允许重复计数。白方补偿2分。</li>
+</ol></dialog>
+<script id="engine">
+{{engine}}</script>
+<script>
+{{app}}</script></html>

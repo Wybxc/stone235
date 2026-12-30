@@ -1,0 +1,12 @@
+{
+  "name": "stone235",
+  "version": "1.0.0",
+  "private": true,
+  "description": "二攻三活五得棋",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node scripts/build.mjs --test && node tests/test.cjs && node tests/verify.cjs && node tests/ending.cjs",
+    "test:repeat": "npm run build && node tests/repeat.cjs"
+  }
+}
