@@ -17,6 +17,7 @@ button:active:enabled{transform:translateY(2px)}
 button:disabled{opacity:.48;cursor:default}
 .game{display:grid;grid-template-columns:var(--size) 1fr;gap:4vw;align-items:center}
 #board{display:block;width:100%;aspect-ratio:1;border-radius:2%;box-shadow:0 2px #a97138,0 5px #86532e,0 7px 4px #48210040,0 21px 40px -9px #542f0a50;touch-action:manipulation;cursor:pointer}
+#board{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 aside{display:grid;gap:clamp(15px,3vh,34px)}
 #art{width:100%;height:clamp(80px,16vh,178px)}
 #status{gap:12px;font:700 23px var(--serif);justify-content:space-between}
