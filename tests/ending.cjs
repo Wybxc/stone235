@@ -9,6 +9,10 @@ for(let j=0;j<16;j++){
  for(let n=0;n<160;n++){
  const moves=legal(b,p,h)
  if(moves.length&&b.filter(x=>!x).length<=5){
+ const {api,ptr,n:len}=await engineFor(h)
+ const proof=api.fixed_winner(ptr,len,p)
+ const exhaustive=verifyEnding(b,p,new Set(h),{left:200000})
+ if(proof!==exhaustive)throw Error('winner proof mismatch')
  const result=solve(b,p,new Set(h),-Infinity,Infinity,false,{left:100000})
  const stats={},i=await accelerated(b,p,h,500,stats)
  if(result&&!stats.playouts){

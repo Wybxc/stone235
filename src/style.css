@@ -78,3 +78,10 @@ body{padding:20px 0 28px}main{width:min(92vw,66svh,640px)}.game{display:flex;fle
 #transport button{flex:1;padding:0;height:50px;border:1px solid var(--line)}
 #transport #autoplay{flex:1.6}
 @media(max-width:760px),(max-aspect-ratio:4/5){#transport button{height:45px}}
+.tools.ready{grid-template-columns:repeat(3,1fr);gap:4px}
+.tools.ready button{font-size:13px;letter-spacing:0;gap:4px}
+.tools.ready svg{display:none}
+#finish{background:var(--red);color:#fffaf0}
+#finish:hover{background:#932d1b}
+.tools.ready #danger{font-size:12px;gap:2px;padding-inline:0}
+.tools.ready #hint,.tools.ready #resume{order:1}

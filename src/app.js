@@ -2,13 +2,52 @@ const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2
 const workerURL=URL.createObjectURL(new Blob([$('engine').textContent+'\nonmessage=think'],{type:'text/javascript'}))
 let historyList,controllers,seen,current,player,over,pass,job,timer,mark=-1,hover=-1,paused=false,hints=false
 let showDanger=false,threats=new Set()
-let replay=null
+let replay=null,proofJob=null,finishing=false
+function clearProof(){
+ proofJob?.terminate()
+ proofJob=null
+ $('finish').hidden=true
+ $('gameTools').classList.remove('ready')
+}
+function showFinish(){
+ $('finish').hidden=false
+ $('finish').textContent=finishing?'停止收官':'自动收官'
+ $('gameTools').classList.add('ready')
+}
+function checkEnding(){
+ if(over)return
+ if(finishing){
+  showFinish()
+  timer=setTimeout(()=>{
+   const gain=priorities(current.b,player)
+   const moves=legal(current.b,player,seen)
+   put(moves.reduce((a,b)=>gain[a.i]>=gain[b.i]?a:b).i)
+  },220)
+  return
+ }
+ if(current.b.filter(x=>!x).length>30)return
+ const w=proofJob=new Worker(workerURL)
+ w.onmessage=e=>{
+  if(w!==proofJob)return
+  clearProof()
+  if(e.data)showFinish()
+ }
+ w.postMessage({type:'finish',b:current.b,p:player,seen})
+}
+$('finish').onclick=()=>{
+ if(replay||over||$('finish').hidden)return
+ finishing=!finishing
+ run(!finishing)
+}
 function replayControls(on){
  $('gameTools').hidden=$('gameActions').hidden=on
  $('timeline').hidden=$('transport').hidden=!on
 }
 function enterReplay(){
  if(replay||historyList.length<2)return
+ if(finishing)paused=isBot()
+ finishing=false
+ clearProof()
  replay={index:historyList.length-1,clock:null,mark,hints}
  cancel()
  replayControls(true)
@@ -83,6 +122,7 @@ function cancel(){
 function isBot(side=player){return controllers[side]==='bot'}
 function sameMode(){return controllers[1]===controllers[2]}
 function openNewGame(){
+ if(finishing){finishing=false;run(true)}
  const form=$('settings')
  form.elements.black.value=controllers[1]
  form.elements.white.value=controllers[2]
@@ -94,6 +134,7 @@ $('settings').onsubmit=e=>{
  start(fields.black.value,fields.white.value)
 }
 function start(black='human',white='bot'){
+ finishing=false
  $('newgame').close()
  controllers=[null,black,white]
  historyList=[{b:new Uint8Array(121),key:'0'.repeat(121),i:-1,p:2}]
@@ -103,11 +144,13 @@ function back(){
  if(replay)return
  let n=historyList.length-1
  if(!n)return
- if(!sameMode())while(n>0&&isBot(historyList[n].p))n--
+ finishing=false
+ if(!sameMode())while(n>0&&!historyList[n].auto&&isBot(historyList[n].p))n--
  historyList.length=Math.max(1,n)
  run(true)
 }
 function run(stop=false){
+ clearProof()
  cancel()
  hints=false
  current=historyList.at(-1)
@@ -118,10 +161,11 @@ function run(stop=false){
   pass=player;player=3-player
   over=!legal(current.b,player,seen,true).length
  }
+ if(over)finishing=false
  paused=stop&&isBot()&&!over
  const automatic=sameMode()&&isBot()
  const side=player===1?'黑方':'白方'
- const status=paused?'已暂停':automatic?side+'思考中':sameMode()?side+'落子':isBot()?'电脑思考中':'轮到你'
+ const status=finishing?'收官中':paused?'已暂停':automatic?side+'思考中':sameMode()?side+'落子':isBot()?'电脑思考中':'轮到你'
  const v=score(current.b)
  $('count').textContent='第 '+(historyList.length-(over?1:0))+' 手'
  $('turn').textContent=over?(v[1]>v[2]?'黑方胜':'白方胜'):
@@ -132,15 +176,15 @@ function run(stop=false){
   el.querySelector('strong').textContent=v[j+1]
  })
  $('review').disabled=$('undo').disabled=historyList.length===1
- $('resume').hidden=over||(!paused&&!automatic)
+ $('resume').hidden=over||finishing||(!paused&&!automatic)
  $('resume').textContent=paused?'继续':'暂停'
  $('hint').hidden=!$('resume').hidden
- $('hint').disabled=over||isBot()
- board.style.cursor=over||isBot()?'default':'pointer'
- refreshThreats();paint();analyze()
+ $('hint').disabled=over||finishing||isBot()
+ board.style.cursor=over||finishing||isBot()?'default':'pointer'
+ refreshThreats();paint();analyze();checkEnding()
 }
 function suggest(){
- if(over||isBot())return
+ if(finishing||over||isBot())return
  hints=!hints
  cancel();paint()
  analyze()
@@ -148,7 +192,7 @@ function suggest(){
 function analyze(){
  $('hint').setAttribute('aria-pressed',hints)
  $('hint').querySelector('span').textContent=hints?'计算中…':'AI 推荐'
- if(over||paused||job||(!isBot()&&!hints))return
+ if(finishing||over||paused||job||(!isBot()&&!hints))return
  const t=performance.now(),w=job=new Worker(workerURL)
  w.onmessage=e=>{
   if(job!==w)return
@@ -161,15 +205,15 @@ function analyze(){
 function put(i){
  if(replay)return
  const m=play(current.b,player,i,seen)
- if(m){historyList.push(m);run()}
+ if(m){m.auto=finishing;historyList.push(m);run()}
 }
 function locate(e){
  const r=board.getBoundingClientRect(),x=(e.clientX-r.left)*12/r.width-1,y=(e.clientY-r.top)*12/r.height-1
  return Math.hypot(x-Math.round(x),y-Math.round(y))<.49?at(Math.round(x),Math.round(y)):-1
 }
-board.onclick=e=>{if(!over&&!isBot())put(locate(e))}
+board.onclick=e=>{if(!finishing&&!over&&!isBot())put(locate(e))}
 board.onpointerdown=e=>{
- if(!replay&&e.pointerType==='touch'&&showDanger&&e.isPrimary&&!over&&!isBot()){
+ if(!finishing&&!replay&&e.pointerType==='touch'&&showDanger&&e.isPrimary&&!over&&!isBot()){
   hover=locate(e);paint()
  }
 }
@@ -177,7 +221,7 @@ board.onpointerup=board.onpointercancel=e=>{
  if(e.pointerType==='touch'&&hover!==-1){hover=-1;paint()}
 }
 board.onpointermove=e=>{
- if(replay||over||isBot()||(e.pointerType==='touch'&&(!showDanger||!e.isPrimary)))return
+ if(finishing||replay||over||isBot()||(e.pointerType==='touch'&&(!showDanger||!e.isPrimary)))return
  const i=locate(e)
  if(hover!==i){hover=i;paint()}
 }
@@ -196,7 +240,7 @@ document.onkeydown=e=>{
   return
  }
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();back();return}
- if(over||isBot()||e.target!==board)return
+ if(finishing||over||isBot()||e.target!==board)return
  if(e.key==='Enter'){put(hover);return}
  const delta={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
  if(delta){e.preventDefault();const j=hover<0?60:at(hover%11+delta[0],(hover/11|0)+delta[1]);if(j>=0)hover=j;paint()}

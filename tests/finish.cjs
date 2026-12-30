@@ -1,0 +1,53 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+// Self-play 130004, just before the forced white win.
+const moves=[60, 50, 71, 72, 49, 61, 39, 82, 59, 58, 83, 70, 46, 34, 52, 35, 69, 41, 28, 51, 40, 95, 79, 94, 106, 107, 64, 16, 4, 93, 14, 104, 76, 96, 36, 24, 114, 46, 115, 57, 38, 48, 37, 13, 67, 68, 91, 36, 31, 26, 16, 19, 55, 30, 92, 78, 75, 97, 42, 117, 25, 84, 53, 120, 98, 109, 87, 0, 88, 110, 44, 99, 20, 54, 8, 6, 118, 108, 73, 62, 74, 73, 103, 43, 77, 18, 56, 100, 119, 90, 66, 33, 80, 89, 2, 5, 27, 86, 29, 48, 9, 12, 45, 102, 63, 85, 15, 47, 81, 22, 112, 111, 113, 116, 3, 101, 17, 32]
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:844}})
+  const errors=[]
+  p.on('pageerror',err=>errors.push(err.message))
+  await p.goto(process.argv[2]||pathToFileURL('dist/index.html').href)
+  const click=id=>p.click('#'+id)
+  assert.ok(await p.isHidden('#finish'))
+  await p.evaluate(list=>{
+   start('human','human')
+   const h=new Set([current.key])
+   for(const i of list){
+    const m=play(historyList.at(-1).b,3-historyList.at(-1).p,i,h)
+    h.add(m.key)
+    historyList.push(m)
+   }
+   run()
+  },moves.slice(0,-1))
+  await p.waitForFunction(()=>!proofJob)
+  assert.ok(await p.isHidden('#finish'))
+  await p.evaluate(i=>put(i),moves.at(-1))
+  await p.waitForSelector('#finish')
+  assert.deepEqual(await p.locator('strong').allTextContents(),['13','11.5'])
+  await click('finish')
+  await p.waitForFunction(()=>historyList.length>=120)
+  await click('finish')
+  const n=await p.evaluate(()=>historyList.length)
+  await p.waitForTimeout(450)
+  assert.ok(await p.evaluate(n=>!finishing&&historyList.length===n,n))
+  await click('finish')
+  await p.waitForFunction(()=>over)
+  assert.ok(await p.isHidden('#finish'))
+  assert.equal(await p.textContent('#turn'),'白方胜')
+  assert.ok(await p.evaluate(()=>historyList.length===128&&seen.size===128))
+  await click('review')
+  await p.keyboard.press('Home')
+  assert.ok(await p.evaluate(()=>replay.index===0))
+  await click('returnGame')
+  await click('undo')
+  await p.waitForSelector('#finish')
+  assert.ok(await p.evaluate(()=>!over&&historyList.length===127))
+  await p.evaluate(()=>start())
+  assert.ok(await p.isHidden('#finish'))
+  assert.deepEqual(errors,[])
+  console.log('Automatic finish passed')
+ }finally{await browser.close()}
+})()
