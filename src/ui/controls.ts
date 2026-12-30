@@ -1,3 +1,4 @@
+import { network } from './network'
 import { Session, type Side } from '../game/session'
 import { Replay } from '../game/replay'
 import { Task } from '../engine/client'
@@ -17,7 +18,16 @@ export function controls(module: WebAssembly.Module) {
     hints = false,
     hover = -1,
     mark = -1
-  const canPlay = () => !replay && !s.finishing && !s.over && !s.bot()
+  const net = network(
+    s,
+    () => {
+      if (!replay) refresh()
+    },
+    () => !!replay,
+    () => !finish.hidden,
+  )
+  const canPlay = () =>
+    !replay && !s.finishing && !s.over && !s.bot() && (!net.match || net.match.canMove)
   function draw() {
     const preview = hover >= 0 && canPlay() ? s.preview(hover, danger) : 0
     paint(replay ? s.at(replay.index) : s.current, mark, hover, danger, s.player, preview)
@@ -25,7 +35,15 @@ export function controls(module: WebAssembly.Module) {
   function scores(n: number, active: number) {
     document.querySelectorAll('.row').forEach((row, i) => {
       row.classList.toggle('active', active === i + 1)
-      row.querySelector('b')!.textContent = s.bot((i + 1) as Side) ? '电脑' : s.same ? '玩家' : '你'
+      row.querySelector('b')!.textContent = net.match
+        ? net.match.side === i + 1
+          ? '你'
+          : '对方'
+        : s.bot((i + 1) as Side)
+          ? '电脑'
+          : s.same
+            ? '玩家'
+            : '你'
       // The extra half point breaks ties for White but is not a displayed point.
       row.querySelector('strong')!.textContent = String(Math.floor(s.at(n).scores[i]))
     })
@@ -44,13 +62,16 @@ export function controls(module: WebAssembly.Module) {
     hints = false
   }
   function put(i: number) {
-    if (!replay && s.place(i)) refresh()
+    if (replay) return
+    if (net.match) net.match.place(i)
+    else if (s.place(i)) refresh()
   }
   function analyze() {
     const label = hint.querySelector('span')!
     hint.setAttribute('aria-pressed', String(hints))
     label.textContent = hints ? (mark < 0 ? '计算中…' : '隐藏推荐') : 'AI 推荐'
-    if (s.finishing || s.over || s.paused || (!s.bot() && (!hints || mark >= 0))) return
+    if (net.match || s.finishing || s.over || s.paused || (!s.bot() && (!hints || mark >= 0)))
+      return
     const start = performance.now()
     search.run('search', s.moves, (i) => {
       if (s.bot())
@@ -69,15 +90,24 @@ export function controls(module: WebAssembly.Module) {
       hints = saved.hints
     }
     const side = s.player === 1 ? '黑方' : '白方'
-    const status = s.finishing
-      ? '收官中'
-      : s.paused
-        ? '已暂停'
-        : s.same
-          ? side + (s.bot() ? '思考中' : '落子')
-          : s.bot()
-            ? '电脑思考中'
-            : '轮到你'
+    const match = net.match
+    const status = match
+      ? !match.ready
+        ? match.status
+        : match.data.requested
+          ? '等待确认'
+          : match.side === s.player
+            ? '轮到你'
+            : '对方落子'
+      : s.finishing
+        ? '收官中'
+        : s.paused
+          ? '已暂停'
+          : s.same
+            ? side + (s.bot() ? '思考中' : '落子')
+            : s.bot()
+              ? '电脑思考中'
+              : '轮到你'
     const [black, white] = s.current.scores
     $('turn').textContent = s.over
       ? black > white
@@ -86,10 +116,14 @@ export function controls(module: WebAssembly.Module) {
       : (s.pass ? (s.pass === 1 ? '黑' : '白') + '方停着 · ' : '') + status
     $('count').textContent = '第 ' + (s.last + (s.over ? 0 : 1)) + ' 手'
     scores(s.last, s.over ? 0 : s.player)
-    button('review').disabled = button('undo').disabled = !s.last
+    button('review').disabled = !s.last
+    button('undo').disabled = !s.last || !!match?.busy
+    button('roomButton').hidden = !match
+    button('newButton').hidden = !!match
+
     resume.hidden = s.over || s.finishing || (!s.paused && !(s.same && s.bot()))
     resume.textContent = s.paused ? '继续' : '暂停'
-    hint.hidden = !resume.hidden
+    hint.hidden = !!match || !resume.hidden
     hint.disabled = !canPlay()
     board.style.cursor = canPlay() ? 'pointer' : 'default'
     draw()
@@ -100,7 +134,7 @@ export function controls(module: WebAssembly.Module) {
       timer = window.setTimeout(() => {
         if (s.finishStep()) refresh()
       }, 220)
-    } else if (s.current.b.filter((x) => !x).length <= 30) {
+    } else if (!match?.busy && s.current.b.filter((x) => !x).length <= 30) {
       proof.run('prove', s.moves, (winner) => showFinish(winner !== 0))
     }
   }
@@ -160,6 +194,10 @@ export function controls(module: WebAssembly.Module) {
   }
   finish.onclick = () => {
     if (finish.hidden || replay || s.over) return
+    if (net.match) {
+      void net.match.request('finish')
+      return
+    }
     if (s.finishing) s.stopFinish()
     else {
       s.finishing = true
@@ -179,6 +217,10 @@ export function controls(module: WebAssembly.Module) {
     refresh()
   }
   $('undo').onclick = () => {
+    if (net.match) {
+      void net.match.request('undo')
+      return
+    }
     s.undo()
     refresh()
   }

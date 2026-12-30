@@ -680,3 +680,70 @@ header nav a:hover {
     font-size: 15px;
   }
 }
+
+#lobby,
+#proposal {
+  width: min(92vw, 380px);
+  padding: 22px;
+}
+#onlineButton,
+#lobby button:not(.head button),
+#roomButton {
+  width: 100%;
+  border: 1px solid var(--line);
+  margin: 12px 0 0;
+}
+#roomButton {
+  margin: 0;
+}
+#onlineButton {
+  color: var(--red);
+  justify-content: space-between;
+  padding-inline: 16px;
+}
+#lobby .choice {
+  max-width: none;
+  margin-top: 16px;
+}
+#lobby input:not([type='radio']) {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fffaf2;
+  color: inherit;
+  font-size: 16px;
+}
+#lobby .join {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin: 20px 0 12px;
+}
+#lobby .join #join {
+  margin: 0;
+  width: 74px;
+  flex: none;
+}
+#lobby small {
+  line-height: 1.7;
+}
+#netError,
+#leave {
+  color: var(--red);
+}
+#proposal h2 {
+  font-size: 18px;
+  margin-bottom: 20px;
+}
+#roomState {
+  margin: 10px 0;
+}
+#verification {
+  padding: 16px;
+  width: min(96vw, 360px);
+}
+#verification section {
+  min-height: 68px;
+}

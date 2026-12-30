@@ -64,7 +64,8 @@
               <svg viewBox="0 0 24 24">
                 <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4" /></svg
               ><span>AI 推荐</span></button
-            ><button hidden id="resume">继续</button><button hidden id="finish">自动收官</button>
+            ><button hidden id="resume">继续</button><button hidden id="roomButton">房间</button
+            ><button hidden id="finish">自动收官</button>
           </div>
           <div class="actions" id="gameActions">
             <button id="undo" class="primary">
@@ -104,6 +105,7 @@
         <h2 id="newtitle">新局</h2>
         <button aria-label="关闭">✕</button>
       </div>
+      <button id="onlineButton" hidden>联机对弈 <span>›</span></button>
       <form id="settings">
         <div class="side" role="group" aria-label="黑方">
           <i class="stone"></i>黑方
@@ -123,6 +125,52 @@
         </div>
         <div class="actions"><button class="primary" type="submit">开始对局</button></div>
       </form>
+    </dialog>
+    <dialog id="lobby" aria-labelledby="lobbyTitle">
+      <div class="head">
+        <h2 id="lobbyTitle">联机对弈</h2>
+        <button id="dismiss" aria-label="关闭">✕</button>
+      </div>
+      <div id="setup">
+        <button hidden id="continueRoom">继续上局</button>
+        <div class="choice">
+          <label><input type="radio" name="color" value="black" checked /><span>执黑</span></label>
+          <label><input type="radio" name="color" value="white" /><span>执白</span></label>
+          <label><input type="radio" name="color" value="random" /><span>随机</span></label>
+        </div>
+        <button class="primary" id="create">创建房间</button>
+        <div class="join">
+          <input
+            aria-label="邀请链接"
+            id="invite"
+            placeholder="粘贴邀请链接"
+            autocomplete="off"
+          /><button id="join">加入</button>
+        </div>
+        <small>仅与信任的好友对弈，直连可能向对方显示你的 IP。</small>
+      </div>
+      <div id="roomPanel" hidden>
+        <p id="roomState" role="status"></p>
+        <input id="link" readonly aria-label="邀请链接" />
+        <button class="primary" id="copy">复制邀请链接</button>
+        <button id="retry">重新连接</button>
+        <button id="again">再来一局 · 交换先后手</button>
+        <button id="leave">退出房间</button>
+      </div>
+      <small id="netError" role="alert"></small>
+    </dialog>
+    <dialog id="proposal">
+      <h2 id="question"></h2>
+      <div class="actions">
+        <button id="reject">拒绝</button><button id="accept" class="primary">同意</button>
+      </div>
+    </dialog>
+    <dialog id="verification">
+      <div class="head">
+        <h2>中继验证</h2>
+        <button aria-label="取消">✕</button>
+      </div>
+      <section></section>
     </dialog>
     <dialog id="rules">
       <div class="head">

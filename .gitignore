@@ -7,3 +7,4 @@ engine/target/
 src/engine/generated/
 test-results/
 playwright-report/
+.dev.vars*

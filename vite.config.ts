@@ -27,5 +27,5 @@ export default defineConfig({
     viteSingleFile(),
   ],
   build: { target: 'es2022' },
-  test: { include: ['tests/integration/**/*.test.ts'] },
+  test: { include: ['tests/integration/**/*.test.ts', 'signal/*.test.js'] },
 })
