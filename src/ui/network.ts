@@ -14,14 +14,24 @@ export function network(
   refresh: () => void,
   reviewing: () => boolean,
   canFinish: () => boolean,
+  home: () => void,
 ) {
   const state: { match?: Match } = {}
   if (
     !['stone235.wybxc.cc', 'stone235.pages.dev'].includes(location.hostname) ||
     !window.RTCPeerConnection ||
     !window.indexedDB
-  )
+  ) {
+    if (
+      location.protocol === 'file:' ||
+      location.hostname === 'localhost' ||
+      location.hostname === '127.0.0.1'
+    ) {
+      button('onlineButton').onclick = () =>
+        window.open('https://stone235.wybxc.cc/#online', '_blank', 'noopener')
+    } else button('onlineButton').disabled = true
     return state
+  }
   const lobby = $<HTMLDialogElement>('lobby'),
     proposal = $<HTMLDialogElement>('proposal')
   const invite = $<HTMLInputElement>('invite'),
@@ -132,8 +142,7 @@ export function network(
     void save()
     history.replaceState(null, '', location.pathname)
     hide()
-    s.start('human', 'bot')
-    refresh()
+    home()
   }
   button('accept').onclick = () => {
     proposal.close()
@@ -161,7 +170,10 @@ export function network(
     if (m && (m.status === '已断开' || m.status === '连接失败')) button('retry').click()
   })
   const hash = location.hash
-  if (invitation.test(hash)) {
+  if (hash === '#online') {
+    history.replaceState(null, '', location.pathname)
+    void setup()
+  } else if (invitation.test(hash)) {
     invite.value = location.href
     void setup()
   } else if (hash.startsWith('#play=')) {

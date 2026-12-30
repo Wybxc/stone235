@@ -1,3 +1,4 @@
+import { landscape } from './artwork'
 import { network } from './network'
 import { Session, type Side } from '../game/session'
 import { Replay } from '../game/replay'
@@ -18,16 +19,34 @@ export function controls(module: WebAssembly.Module) {
     hints = false,
     hover = -1,
     mark = -1
+  const main = document.querySelector('main')!
+  const atHome = () => main.classList.contains('home')
+  function showHome(keep = false) {
+    cancel()
+    if (s.finishing) s.stopFinish()
+    main.classList.add('home')
+    button('continueLocal').hidden = !keep
+    landscape($<HTMLCanvasElement>('land'), false)
+    landscape($<HTMLCanvasElement>('mountains'), true)
+  }
+  function showGame() {
+    if (atHome()) {
+      main.classList.remove('home')
+      resize()
+    }
+    refresh()
+  }
   const net = network(
     s,
     () => {
-      if (!replay) refresh()
+      if (!replay) showGame()
     },
     () => !!replay,
     () => !finish.hidden,
+    showHome,
   )
   const canPlay = () =>
-    !replay && !s.finishing && !s.over && !s.bot() && (!net.match || net.match.canMove)
+    !atHome() && !replay && !s.finishing && !s.over && !s.bot() && (!net.match || net.match.canMove)
   function draw() {
     const preview = hover >= 0 && canPlay() ? s.preview(hover, danger) : 0
     paint(replay ? s.at(replay.index) : s.current, mark, hover, danger, s.player, preview)
@@ -119,7 +138,7 @@ export function controls(module: WebAssembly.Module) {
     button('review').disabled = !s.last
     button('undo').disabled = !s.last || !!match?.busy
     button('roomButton').hidden = !match
-    button('newButton').hidden = !!match
+    button('homeButton').hidden = !!match
 
     resume.hidden = s.over || s.finishing || (!s.paused && !(s.same && s.bot()))
     resume.textContent = s.paused ? '继续' : '暂停'
@@ -224,7 +243,10 @@ export function controls(module: WebAssembly.Module) {
     s.undo()
     refresh()
   }
-  dialogs(s, refresh)
+  dialogs(s, showGame)
+  button('homeButton').onclick = () => showHome(true)
+  button('continueLocal').onclick = showGame
+  $('home').inert = false
   board.onclick = (e) => {
     if (canPlay()) put(locate(e))
   }
@@ -248,7 +270,7 @@ export function controls(module: WebAssembly.Module) {
     draw()
   }
   document.onkeydown = (e) => {
-    if (document.querySelector('dialog[open]')) return
+    if (atHome() || document.querySelector('dialog[open]')) return
     if (replay) {
       const shortcut: Record<string, string> = {
         Escape: 'returnGame',
@@ -290,9 +312,9 @@ export function controls(module: WebAssembly.Module) {
     }
   }
   window.onresize = () => {
+    if (atHome()) return showHome(!button('continueLocal').hidden)
     resize()
     draw()
   }
-  resize()
-  refresh()
+  showHome()
 }

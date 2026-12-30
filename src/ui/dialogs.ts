@@ -18,11 +18,7 @@ export function dialogs(session: Session, refresh: () => void) {
   }
   const form = element<HTMLFormElement>('settings')
   const dialog = element<HTMLDialogElement>('newgame')
-  button('newButton').onclick = () => {
-    if (session.finishing) {
-      session.stopFinish()
-      refresh()
-    }
+  button('local').onclick = () => {
     for (const side of [1, 2] as const) {
       const field = form.elements.namedItem(side === 1 ? 'black' : 'white') as RadioNodeList
       field.value = session.controller(side)

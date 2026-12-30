@@ -13,6 +13,8 @@ async function main() {
   controls(module)
 }
 main().catch((err) => {
-  document.getElementById('turn')!.textContent = 'WebAssembly 引擎加载失败'
+  const message = document.getElementById('loadError')!
+  message.hidden = false
+  message.textContent = 'WebAssembly 引擎加载失败'
   console.error(err)
 })

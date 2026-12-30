@@ -686,7 +686,6 @@ header nav a:hover {
   width: min(92vw, 380px);
   padding: 22px;
 }
-#onlineButton,
 #lobby button:not(.head button),
 #roomButton {
   width: 100%;
@@ -695,11 +694,6 @@ header nav a:hover {
 }
 #roomButton {
   margin: 0;
-}
-#onlineButton {
-  color: var(--red);
-  justify-content: space-between;
-  padding-inline: 16px;
 }
 #lobby .choice {
   max-width: none;
@@ -746,4 +740,116 @@ header nav a:hover {
 }
 #verification section {
   min-height: 68px;
+}
+
+main:not(.home) #home,
+.home .game {
+  display: none;
+}
+main.home {
+  width: min(90vw, 570px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.home header {
+  display: contents;
+}
+.home h1 {
+  font-size: clamp(26px, 7.8vw, 46px);
+  gap: 0.38em;
+  letter-spacing: 0.09em;
+}
+.home nav {
+  order: 2;
+  margin-top: clamp(22px, 5vh, 46px);
+  gap: 28px;
+  color: #655747;
+}
+#home {
+  width: 100%;
+}
+.scene {
+  height: clamp(112px, 22svh, 205px);
+  position: relative;
+  margin: 2vh 0 clamp(26px, 5vh, 52px);
+}
+#mountains {
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent, #000 21% 79%, transparent);
+}
+.scene .stone {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: clamp(44px, 8svh, 74px);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-88%, -16%);
+  box-shadow:
+    0 5px 6px #39250f55,
+    0 12px 14px #55341430,
+    inset 0 -3px 4px #0003;
+}
+.scene .white {
+  transform: translate(-10%, 7%);
+  box-shadow:
+    0 4px 6px #39250f55,
+    0 12px 14px #55341430,
+    inset 0 -3px 4px #725f4844;
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(10px, 2vw, 18px);
+}
+.modes button,
+#continueLocal {
+  font: 700 clamp(17px, 4.7vw, 22px) var(--serif);
+  height: clamp(66px, 11svh, 94px);
+  border: 1px solid #90632e55;
+  gap: clamp(9px, 2vw, 17px);
+  border-radius: 10px;
+}
+.modes button {
+  background: linear-gradient(#fffdf6c9, #fff8e98a);
+  box-shadow:
+    inset 0 0 0 4px #fffdf457,
+    0 3px 8px #5735050b;
+}
+.modes svg {
+  width: 1.36em;
+  height: 1.36em;
+  color: var(--red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.modes button:hover:enabled {
+  background: #fffbf0;
+  border-color: #a83e24a6;
+}
+#continueLocal {
+  width: 100%;
+  height: 54px;
+  margin-bottom: 16px;
+  font-size: 18px;
+}
+@media (max-width: 400px) {
+  .modes button {
+    letter-spacing: 0.02em;
+    padding: 6px;
+    gap: 7px;
+  }
+}
+@media (max-height: 520px) {
+  .scene {
+    display: none;
+  }
+  .home h1 {
+    margin-bottom: 20px;
+  }
+  .home nav {
+    margin-top: 12px;
+  }
 }
