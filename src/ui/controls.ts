@@ -26,7 +26,8 @@ export function controls(module: WebAssembly.Module) {
     document.querySelectorAll('.row').forEach((row, i) => {
       row.classList.toggle('active', active === i + 1)
       row.querySelector('b')!.textContent = s.bot((i + 1) as Side) ? '电脑' : s.same ? '玩家' : '你'
-      row.querySelector('strong')!.textContent = String(s.at(n).scores[i])
+      // The extra half point breaks ties for White but is not a displayed point.
+      row.querySelector('strong')!.textContent = String(Math.floor(s.at(n).scores[i]))
     })
   }
   function showFinish(show: boolean) {

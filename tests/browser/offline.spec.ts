@@ -38,13 +38,13 @@ test('play to a forced outcome, finish, replay and undo', async ({ page }) => {
       box.y + ((Math.floor(i / 11) + 1) * box.height) / 12,
     )
   }
-  await expect(page.locator('.row strong')).toHaveText(['13', '11.5'])
+  await expect(page.locator('.row strong')).toHaveText(['13', '11'])
   await page.locator('#finish').click()
   await expect(page.locator('#turn')).toHaveText('白方胜', { timeout: 10000 })
   await page.locator('#review').click()
   await expect(page.locator('#progress')).toHaveValue('127')
   await page.locator('#first').click()
-  await expect(page.locator('.row strong')).toHaveText(['0', '1.5'])
+  await expect(page.locator('.row strong')).toHaveText(['0', '1'])
   await page.locator('#returnGame').click()
   await page.locator('#undo').click()
   await expect(page.locator('#finish')).toBeVisible()
