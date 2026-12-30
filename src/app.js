@@ -264,8 +264,19 @@ function wood(){
   for(let x=0;x<=1200;x+=10)c.lineTo(x,y+5*Math.sin(x/137+y/38)+11*Math.sin(x/430+y/73)+rand()*1.4)
   c.strokeStyle=rand()<.5?'#7138080a':'#fffade19';c.lineWidth=rand()**5*7+.5;c.stroke()
  }
- for(const [d,w,col] of [[3,6,'#ffefbfaa'],[25,2,'#93591c88'],[31,1,'#fff0baa6']]){
+ for(const [d,w,col] of [[3,6,'#ffefbfaa'],[9,2,'#93591c88'],[14,1,'#fff0baa6']]){
   c.beginPath();c.roundRect(d,d,1200-2*d,1200-2*d,18);c.strokeStyle=col;c.lineWidth=w;c.stroke()
+ }
+ c.fillStyle='#603710'
+ c.font='600 '+Math.min(33,Math.max(25,12000/board.clientWidth))+'px Arial, sans-serif'
+ c.textAlign='center'
+ c.textBaseline='middle'
+ for(let i=0;i<11;i++){
+  const v=(i+1)*100
+  for(const edge of [34,1166]){
+   c.fillText('ABCDEFGHIJK'[i],v,edge)
+   c.fillText(String(i+1),edge,v,32)
+  }
  }
  c.strokeStyle='#563414';c.lineWidth=2
  for(let v=100;v<=1100;v+=100){
