@@ -56,8 +56,9 @@ function play(b,p,i,seen){
  const key=t.join('')
  if(!seen.has(key))return {b:t,key,i,p,taken}
 }
+const WHITE_BONUS=1
 function score(b){
- const v=[0,0,2]
+ const v=[0,0,WHITE_BONUS]
  for(const w of windows5)if(b[w[0]]&&w.every(i=>b[i]===b[w[0]]))v[b[w[0]]]++
  return v
 }

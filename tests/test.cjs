@@ -5,7 +5,13 @@ let testSeed=113
 function random(){testSeed=(Math.imul(testSeed,1664525)+1013904223)>>>0;return testSeed/4294967296}
 const make=(a=[],c=[])=>{let b=new Uint8Array(121);for(let i of a)b[i]=1;for(let i of c)b[i]=2;return b}
 assert.equal(windows5.length,252)
-assert.deepEqual(score(make(points)),[0,252,2])
+assert.deepEqual(score(make(points)),[0,252,1])
+assert.deepEqual(score(make()),[0,0,1])
+assert.deepEqual(score(make([],[0,1,2,3,4])),[0,0,2])
+assert.equal(margin(make(),1),-1)
+assert.equal(margin(make(),2),1)
+assert.equal(margin(make([0,1,2,3,4]),1),0)
+assert.equal(margin(make([0,1,2,3,4,5]),1),1)
 assert.equal(score(make(points.slice(0,11)))[1],7)
 assert.equal(score(make([36,48,60,72,84,40,50,70,80]))[1],2)
 const go=(a,c,i)=>play(make(a,c),1,i,new Set())

@@ -60,8 +60,9 @@ fn score(x: u128) -> i32 {
     }
     n
 }
+const WHITE_BONUS: i32 = 1;
 fn margin(b: Board, p: usize) -> i32 {
-    (score(b[0]) - score(b[1]) - 2) * if p == 0 { 1 } else { -1 }
+    (score(b[0]) - score(b[1]) - WHITE_BONUS) * if p == 0 { 1 } else { -1 }
 }
 fn locked(live: u128) -> u128 {
     sandwich(live) & !alive(ALL ^ live)

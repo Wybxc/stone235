@@ -16,7 +16,7 @@
 <div id="status" aria-live="polite"><span id="turn"></span><span id="count"></span></div>
 <div class="scores">
 <div class="row"><i class="stone"></i><div><b></b><small>黑方</small></div><strong></strong></div>
-<div class="row"><i class="stone white"></i><div><b></b><small>白方 +2</small></div><strong></strong></div>
+<div class="row"><i class="stone white"></i><div><b></b><small>白方 +1</small></div><strong></strong></div>
 </div>
 <div class="tools" id="gameTools"><button id="danger" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i>受攻提示</button>
 <button id="hint" onclick="suggest()"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>AI 推荐</span></button><button hidden id="resume" onclick="run(!paused)">继续</button></div>
@@ -65,7 +65,7 @@
 <li>落子后先同时提走符合条件的敌子，再检查己方，禁止自杀。</li>
 <li>禁全同。禁止落子后重现此前出现过的棋盘局面。</li>
 <li>无合法落点时停着，双方连续停着或棋盘填满时终局。</li>
-<li>五连得分。每组连续五子得1分，允许重复计数。白方补偿2分。</li>
+<li>五连得分。每组连续五子得1分，允许重复计数。白方补偿1分。</li>
 </ol></dialog>
 <script id="engine">
 {{engine}}</script>
