@@ -1,5 +1,6 @@
 import { landscape } from './artwork'
-import { network } from './network'
+import { network } from './online/controller'
+import { view } from './online/view-model'
 import { Session, type Side } from '../game/session'
 import { Replay } from '../game/replay'
 import { Task } from '../engine/client'
@@ -7,7 +8,11 @@ import { element as $, button, dialogs } from './dialogs'
 import { board, locate, at, paint, resize } from './board'
 
 export function controls(module: WebAssembly.Module) {
-  const s = new Session()
+  const local = new Session()
+  let s = local
+  let ending:
+    { session: Session; version: number; winner: number; completed: Promise<void> } | undefined
+  const proven = () => ending?.session === s && ending.version === s.version && !!ending.winner
   const search = new Task(module, () => s.version),
     proof = new Task(module, () => s.version)
   const hint = button('hint'),
@@ -23,6 +28,8 @@ export function controls(module: WebAssembly.Module) {
   const atHome = () => main.classList.contains('home')
   function showHome(keep = false) {
     cancel()
+    proof.cancel()
+    ending = undefined
     if (s.finishing) s.stopFinish()
     main.classList.add('home')
     button('continueLocal').hidden = !keep
@@ -36,26 +43,54 @@ export function controls(module: WebAssembly.Module) {
     }
     refresh()
   }
+  function analyzeEnding() {
+    if (s.over || s.finishing || s.current.b.filter((x) => !x).length > 30) return
+    if (ending?.session === s && ending.version === s.version) {
+      showFinish(proven() && !replay && !net.match?.busy)
+      return
+    }
+    let complete!: () => void
+    const completed = new Promise<void>((resolve) => {
+      complete = resolve
+    })
+    const snapshot = { session: s, version: s.version, winner: 0, completed }
+    ending = snapshot
+    proof.run('prove', s.moves, (winner) => {
+      snapshot.winner = winner
+      complete()
+      if (snapshot === ending && !atHome() && !replay) showFinish(proven() && !net.match?.busy)
+    })
+  }
   const net = network(
-    s,
     () => {
+      s = net.match!.game
       if (!replay) showGame()
+      else analyzeEnding()
     },
-    () => !!replay,
-    () => !finish.hidden,
-    showHome,
+    async () => {
+      const pending = ending
+      if (pending?.session !== s || pending.version !== s.version) return false
+      await pending.completed
+      return ending === pending && proven()
+    },
+    () => {
+      s = local
+      ending = undefined
+      showHome(!button('continueLocal').hidden)
+    },
+    atHome,
   )
   const canPlay = () =>
     !atHome() && !replay && !s.finishing && !s.over && !s.bot() && (!net.match || net.match.canMove)
   function draw() {
     const preview = hover >= 0 && canPlay() ? s.preview(hover, danger) : 0
-    paint(replay ? s.at(replay.index) : s.current, mark, hover, danger, s.player, preview)
+    paint(replay ? replay.frames[replay.index] : s.current, mark, hover, danger, s.player, preview)
   }
   function scores(n: number, active: number) {
     document.querySelectorAll('.row').forEach((row, i) => {
       row.classList.toggle('active', active === i + 1)
       row.querySelector('b')!.textContent = net.match
-        ? net.match.side === i + 1
+        ? (replay?.side ?? net.match.side) === i + 1
           ? '你'
           : '对方'
         : s.bot((i + 1) as Side)
@@ -64,7 +99,9 @@ export function controls(module: WebAssembly.Module) {
             ? '玩家'
             : '你'
       // The extra half point breaks ties for White but is not a displayed point.
-      row.querySelector('strong')!.textContent = String(Math.floor(s.at(n).scores[i]))
+      row.querySelector('strong')!.textContent = String(
+        Math.floor((replay?.frames[n] ?? s.at(n)).scores[i]),
+      )
     })
   }
   function showFinish(show: boolean) {
@@ -74,7 +111,7 @@ export function controls(module: WebAssembly.Module) {
   }
   function cancel() {
     window.clearTimeout(timer)
-    proof.cancel()
+
     search.cancel()
     showFinish(false)
     mark = hover = -1
@@ -111,13 +148,7 @@ export function controls(module: WebAssembly.Module) {
     const side = s.player === 1 ? '黑方' : '白方'
     const match = net.match
     const status = match
-      ? !match.ready
-        ? match.status
-        : match.data.requested
-          ? '等待确认'
-          : match.side === s.player
-            ? '轮到你'
-            : '对方落子'
+      ? view(match).turn
       : s.finishing
         ? '收官中'
         : s.paused
@@ -139,6 +170,11 @@ export function controls(module: WebAssembly.Module) {
     button('undo').disabled = !s.last || !!match?.busy
     button('roomButton').hidden = !match
     button('homeButton').hidden = !!match
+    const result = !!match && s.over
+    button('undo').hidden = result
+    $('undoLabel').textContent = match ? '申请悔棋' : '悔棋'
+    button('rematch').hidden = button('exitMatch').hidden = !result
+    button('rematch').disabled = !!match?.busy
 
     resume.hidden = s.over || s.finishing || (!s.paused && !(s.same && s.bot()))
     resume.textContent = s.paused ? '继续' : '暂停'
@@ -153,14 +189,12 @@ export function controls(module: WebAssembly.Module) {
       timer = window.setTimeout(() => {
         if (s.finishStep()) refresh()
       }, 220)
-    } else if (!match?.busy && s.current.b.filter((x) => !x).length <= 30) {
-      proof.run('prove', s.moves, (winner) => showFinish(winner !== 0))
-    }
+    } else analyzeEnding()
   }
   function renderReplay() {
     if (!replay) return
     const { index: n, last, playing } = replay
-    const m = s.at(n)
+    const m = replay.frames[n]
     progress.value = String(n)
     progress.setAttribute('aria-valuetext', n ? '第 ' + n + ' 手' : '开局')
     button('first').disabled = button('previous').disabled = !n
@@ -184,7 +218,7 @@ export function controls(module: WebAssembly.Module) {
   }
   $('review').onclick = () => {
     if (s.finishing) s.stopFinish()
-    replay = new Replay(s.last, hints, mark)
+    replay = new Replay(s, hints, mark, net.match?.side)
     cancel()
     tools(false)
     board.style.cursor = 'default'
@@ -202,7 +236,7 @@ export function controls(module: WebAssembly.Module) {
   }
   progress.oninput = () => seek(progress.valueAsNumber)
   $('first').onclick = () => seek(0)
-  $('last').onclick = () => seek(s.last)
+  $('last').onclick = () => seek(replay!.last)
   $('previous').onclick = () => seek(replay!.index - 1)
   $('next').onclick = () => seek(replay!.index + 1)
   $('autoplay').onclick = () => replay?.toggle(renderReplay)
@@ -243,7 +277,7 @@ export function controls(module: WebAssembly.Module) {
     s.undo()
     refresh()
   }
-  dialogs(s, showGame)
+  dialogs(local, showGame)
   button('homeButton').onclick = () => showHome(true)
   button('continueLocal').onclick = showGame
   $('home').inert = false

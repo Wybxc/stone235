@@ -45,3 +45,24 @@ test('hourly address and global limits survive object re-creation and room rotat
   for (let i = 10; i < 15; i++) expect((await spend(i, 'b')).status).toBe(204)
   expect((await spend(15, 'c')).status).toBe(429)
 })
+
+test('a replaced socket cannot dissolve a room, an explicit departure closes both seats', async () => {
+  const storage = { get: async () => ({ expires: Date.now() + 60000 }), put: vi.fn() }
+  const host = {
+    readyState: 1,
+    deserializeAttachment: () => ({ role: 'host', window: Date.now(), count: 0 }),
+    serializeAttachment: vi.fn(),
+    close: vi.fn(),
+  }
+  const guest = { ...host, close: vi.fn() }
+  const room = new Room(
+    { storage, getWebSockets: (role) => (role === 'guest' ? [guest] : [host, guest]) },
+    {},
+  )
+  const leave = JSON.stringify({ type: 'leave' })
+  await room.webSocketMessage({ ...host }, leave)
+  expect(storage.put).not.toHaveBeenCalled()
+  await room.webSocketMessage(host, leave)
+  expect(storage.put).toHaveBeenCalledWith('seats', expect.objectContaining({ closed: true }))
+  for (const ws of [host, guest]) expect(ws.close).toHaveBeenCalledWith(4003, 'closed')
+})

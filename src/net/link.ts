@@ -1,5 +1,7 @@
-export type Seat = { room: string; role: 'host' | 'guest'; token: string }
+export type Seat = { room: string; role: 'host' | 'guest'; token: string; expires?: number }
 export type Status =
+  | '版本不一致，请双方刷新'
+  | '房间已解散'
   | '连接中'
   | '等待对方'
   | '直连中'
@@ -33,6 +35,12 @@ export class Link {
   private lastActivity = Date.now()
   private joined = false
   private idle = false
+  get paired() {
+    return !!this.epoch
+  }
+  leave() {
+    if (this.ws?.readyState === WebSocket.OPEN) this.signal('leave')
+  }
   get relayed() {
     return this.relay
   }
@@ -66,6 +74,10 @@ export class Link {
     this.ws = undefined
     socket?.close()
   }
+  retryNow() {
+    this.attempts = this.retries = 0
+    this.connect()
+  }
   connect() {
     this.close()
     this.cb.status('连接中')
@@ -76,6 +88,7 @@ export class Link {
       const m = JSON.parse(e.data)
       if (m.type === 'joined') {
         this.joined = true
+        if (Number.isFinite(m.expires)) this.seat.expires = m.expires
         this.cb.status('等待对方')
         return
       }
@@ -115,6 +128,7 @@ export class Link {
     }
     ws.onclose = (e) => {
       if (this.ws !== ws) return
+      if (e.code === 4003) return this.fail('房间已解散')
       if (e.code === 4001) return this.fail('已在别处连接')
       if (e.code === 4002 || e.code === 4008) return this.fail('房间不可用')
       // A healthy data channel can keep playing through a signalling outage.

@@ -70,6 +70,7 @@
         </div>
         <aside>
           <canvas id="art"></canvas>
+          <div id="connection" hidden role="status"></div>
           <div id="status" aria-live="polite"><span id="turn"></span><span id="count"></span></div>
           <div class="scores">
             <div class="row">
@@ -83,6 +84,12 @@
               <strong></strong>
             </div>
           </div>
+          <section hidden id="proposal" aria-live="polite">
+            <p id="question"></p>
+            <div class="actions" id="answers">
+              <button id="reject">拒绝</button><button id="accept" class="primary">同意</button>
+            </div>
+          </section>
           <div class="tools" id="gameTools">
             <button id="danger" type="button" role="switch" aria-checked="false">
               <i aria-hidden="true"></i>受攻提示
@@ -91,16 +98,19 @@
               <svg viewBox="0 0 24 24">
                 <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4" /></svg
               ><span>AI 推荐</span></button
-            ><button hidden id="resume">继续</button><button hidden id="roomButton">房间</button
+            ><button hidden id="resume">继续</button><button hidden id="roomButton">房间详情</button
             ><button hidden id="finish">自动收官</button>
           </div>
           <div class="actions" id="gameActions">
+            <button hidden id="rematch" class="primary">再来一局 · 交换先后手</button>
             <button id="undo" class="primary">
-              <svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v4" /></svg>悔棋
+              <svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6v4" /></svg
+              ><span id="undoLabel">悔棋</span>
             </button>
             <button id="review">
               <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l4 2" /></svg>回放
             </button>
+            <button hidden id="exitMatch">退出房间</button>
             <button id="homeButton">
               <svg viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 9v12h14V9m-9 12v-7h4v7" /></svg
               >首页
@@ -158,14 +168,19 @@
         <h2 id="lobbyTitle">联机对弈</h2>
         <button id="dismiss" aria-label="关闭">✕</button>
       </div>
-      <div id="setup">
+      <p hidden id="joining" role="status"></p>
+      <div hidden id="setup">
         <button hidden id="continueRoom">继续上局</button>
-        <div class="choice">
-          <label><input type="radio" name="color" value="black" checked /><span>执黑</span></label>
-          <label><input type="radio" name="color" value="white" /><span>执白</span></label>
-          <label><input type="radio" name="color" value="random" /><span>随机</span></label>
+        <div id="createOptions">
+          <div class="choice">
+            <label
+              ><input type="radio" name="color" value="black" checked /><span>执黑</span></label
+            >
+            <label><input type="radio" name="color" value="white" /><span>执白</span></label>
+            <label><input type="radio" name="color" value="random" /><span>随机</span></label>
+          </div>
+          <button class="primary" id="create">创建房间</button>
         </div>
-        <button class="primary" id="create">创建房间</button>
         <div class="join">
           <input
             aria-label="邀请链接"
@@ -177,20 +192,29 @@
         <small>仅与信任的好友对弈，直连可能向对方显示你的 IP。</small>
       </div>
       <div id="roomPanel" hidden>
+        <div id="seats">
+          <div>
+            <i class="stone" id="hostStone"></i>
+            <div><b id="hostName"></b><small id="hostColor"></small></div>
+            <span id="hostStatus"></span>
+          </div>
+          <div>
+            <i class="stone" id="guestStone"></i>
+            <div><b id="guestName"></b><small id="guestColor"></small></div>
+            <span id="guestStatus"></span>
+          </div>
+        </div>
         <p id="roomState" role="status"></p>
         <input id="link" readonly aria-label="邀请链接" />
-        <button class="primary" id="copy">复制邀请链接</button>
+        <button id="copy">复制邀请链接</button>
+        <button class="primary" id="readyButton">准备</button>
+        <button class="primary" id="begin">开始对局</button>
         <button id="retry">重新连接</button>
-        <button id="again">再来一局 · 交换先后手</button>
+        <button id="again">重新开始 · 交换先后手</button>
+        <button id="away">暂时离开</button>
         <button id="leave">退出房间</button>
       </div>
       <small id="netError" role="alert"></small>
-    </dialog>
-    <dialog id="proposal">
-      <h2 id="question"></h2>
-      <div class="actions">
-        <button id="reject">拒绝</button><button id="accept" class="primary">同意</button>
-      </div>
     </dialog>
     <dialog id="verification">
       <div class="head">

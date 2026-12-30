@@ -89,6 +89,7 @@ export class Room {
     const store = this.ctx.storage
     let record = await store.get('seats')
     if (!record && role !== 'host') return fail(404)
+    if (record?.closed) return fail(410)
     if (record && record[role] && record[role] !== seat) return fail()
     if (!record?.[role]) {
       const fresh = !record
@@ -152,6 +153,14 @@ export class Room {
       return ws.close(4008, 'invalid')
     }
     const peer = this.socket(other(a.role))
+    if (m?.type === 'leave') {
+      // Explicit departure ends the invitation. A mere disconnect keeps both seats.
+      const seats = await this.ctx.storage.get('seats')
+      if (!seats || this.socket(a.role) !== ws) return
+      await this.ctx.storage.put('seats', { ...seats, closed: true })
+      for (const socket of this.ctx.getWebSockets()) socket.close(4003, 'closed')
+      return
+    }
     if (!peer || !a.epoch || m?.epoch !== a.epoch) return
     const b = peer.deserializeAttachment()
     if (b.epoch !== a.epoch) return

@@ -681,8 +681,7 @@ header nav a:hover {
   }
 }
 
-#lobby,
-#proposal {
+#lobby {
   width: min(92vw, 380px);
   padding: 22px;
 }
@@ -727,10 +726,7 @@ header nav a:hover {
 #leave {
   color: var(--red);
 }
-#proposal h2 {
-  font-size: 18px;
-  margin-bottom: 20px;
-}
+
 #roomState {
   margin: 10px 0;
 }
@@ -852,4 +848,98 @@ main.home {
   .home nav {
     margin-top: 12px;
   }
+}
+
+#seats {
+  margin: 20px 0;
+  border-block: 1px solid var(--line);
+}
+#seats > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 6px;
+}
+#seats > div + div {
+  border-top: 1px solid var(--line);
+}
+#seats .stone {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+#seats small {
+  display: block;
+  color: #796a57;
+  font-size: 13px;
+}
+#seats span {
+  margin-left: auto;
+  font-size: 14px;
+  color: #826b51;
+}
+#seats .prepared {
+  color: #38624d;
+  font-weight: bold;
+}
+#roomState,
+#joining {
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 17px;
+}
+#lobby #away,
+#lobby #leave {
+  border: 0;
+  background: transparent;
+  margin-top: 6px;
+}
+#connection {
+  color: #78644a;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+#connection:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #b78339;
+}
+#connection.connected:before {
+  background: #52765c;
+}
+aside:has(#connection:not([hidden])) {
+  gap: 14px;
+}
+aside:has(#connection:not([hidden])) #art {
+  height: clamp(60px, 10vh, 110px);
+}
+#proposal {
+  padding: 10px 12px;
+  background: #a6713110;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+#question {
+  margin: 0;
+  line-height: 1.6;
+}
+#answers {
+  margin-top: 8px;
+  gap: 10px;
+}
+#answers button {
+  height: 36px;
+}
+#gameActions:has(#rematch:not([hidden])) {
+  flex-wrap: wrap;
+}
+#gameActions #rematch {
+  flex: 1 0 100%;
+}
+#exitMatch {
+  color: var(--red);
 }

@@ -1,12 +1,17 @@
+import type { Session, Side } from './session'
 export class Replay {
   private timer?: number
   index: number
+  readonly frames: ReturnType<Session['at']>[]
+  readonly last: number
   constructor(
-    readonly last: number,
+    session: Session,
     readonly hints: boolean,
     readonly mark: number,
+    readonly side?: Side,
   ) {
-    this.index = last
+    this.index = this.last = session.last
+    this.frames = Array.from({ length: this.last + 1 }, (_, i) => session.at(i))
   }
   get playing() {
     return this.timer !== undefined
