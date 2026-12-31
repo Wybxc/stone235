@@ -30,7 +30,7 @@ impl Map {
         }
         map
     }
-    pub(super) fn local(&self, b: Board, p: usize, i: usize) -> f64 {
+    fn local(&self, b: Board, p: usize, i: usize) -> f64 {
         let a = b[p];
         let c = b[p ^ 1];
         let n = self.near[i];
@@ -50,11 +50,8 @@ impl Map {
                 0.
             })
     }
-    pub(super) fn order(&self, b: Board, p: usize) -> Vec<(usize, f64)> {
-        self.rank(b, p, false)
-    }
     // Auto-finish is replayed on both peers and must preserve the original order.
-    pub(super) fn rank(&self, b: Board, p: usize, legacy: bool) -> Vec<(usize, f64)> {
+    pub(super) fn rank(&self, b: Board, p: usize) -> Vec<(usize, f64)> {
         let a = b[p];
         let c = b[p ^ 1];
         let la = alive(a);
@@ -106,14 +103,8 @@ impl Map {
                 -50.
             } else {
                 let save = (alive(a | bit(i)) & a & !la & self.near[i]).count_ones();
-                if legacy {
-                    let threat =
-                        (sandwich(attack(a) | bit(i)) & c & !lc & self.near[i]).count_ones();
-                    self.local(b, p, i) + gain[i] * 1.55 + save as f64 * 2.2 + threat as f64 * 3.
-                } else {
-                    let threat = (sandwich(attack(a | bit(i))) & c & !lc).count_ones();
-                    self.local(b, p, i) + gain[i] * 1.15 + save as f64 * 2.2 + threat as f64 * 5.
-                }
+                let threat = (sandwich(attack(a) | bit(i)) & c & !lc & self.near[i]).count_ones();
+                self.local(b, p, i) + gain[i] * 1.55 + save as f64 * 2.2 + threat as f64 * 3.
             };
             out.push((i, (g * 1e8).round() / 1e8))
         }
