@@ -124,6 +124,13 @@
               </button>
             </div>
             <canvas id="trend" role="img" aria-label="分差走势，黑方在上，白方在下"></canvas>
+            <div class="verdict">
+              <span id="suggestion"></span><strong id="grade"></strong>
+              <button id="prevMistake" aria-label="上一处失误" disabled>‹</button>
+              <span id="mistakes"></span>
+              <button id="nextMistake" aria-label="下一处失误" disabled>›</button>
+            </div>
+            <progress id="reviewProgress" aria-label="分析进度"></progress>
           </section>
           <div id="timeline" hidden>
             <input id="progress" type="range" min="0" step="1" aria-label="回放手数" />

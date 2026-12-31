@@ -126,6 +126,7 @@ export function controls(module: WebAssembly.Module) {
       s.player,
       preview,
       reviewAI.ownership(),
+      reviewAI.suggestion(),
     )
   }
   function scores(n: number, active: number) {

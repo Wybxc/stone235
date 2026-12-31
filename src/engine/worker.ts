@@ -2,8 +2,8 @@ import { CpuBatch } from './parallel'
 import { levels, recommendationLevel } from './levels'
 import { PolicyNet, Game, Frontier, initSync } from './generated/stone235'
 import { createGPU } from './gpu'
-import { evaluateReplay } from './review'
-import type { Request, Reply, ReviewRequest } from './protocol'
+import { Reviewer } from './review'
+import type { Request, Reply, ReviewRequest, Inspect } from './protocol'
 
 let cpu: CpuBatch
 let initialized = false
@@ -95,7 +95,13 @@ async function choose(game: Game, request: Request): Promise<number | undefined>
         recorded = tree.recorded_rounds()
         // A pause or undo can stop this Worker before the next round ends.
         const data = tree.checkpoint(recorded)
-        if (data.length) self.postMessage({ id, version, type: 'checkpoint', data } satisfies Reply)
+        if (data.length)
+          self.postMessage({
+            id,
+            version,
+            type: 'checkpoint',
+            data,
+          } satisfies Reply)
       }
       if (inputs.length === 0) break
       const net = network(level.visits >= 4)
@@ -110,11 +116,17 @@ async function choose(game: Game, request: Request): Promise<number | undefined>
   }
 }
 
-self.onmessage = async ({ data }: MessageEvent<Request | ReviewRequest>) => {
+let reviewer: Reviewer | undefined
+self.onmessage = async ({ data }: MessageEvent<Request | ReviewRequest | Inspect>) => {
+  if (data.type === 'inspect') {
+    self.postMessage(reviewer!.inspect(data))
+    return
+  }
   if (data.type === 'review') {
     // Replay runs in its own short-lived worker and never mutates the AI tree.
     initSync({ module: data.module })
-    self.postMessage(evaluateReplay(data))
+    reviewer = new Reviewer(data)
+    self.postMessage(reviewer.estimates())
     return
   }
   const { module, moves, id, version, type } = data

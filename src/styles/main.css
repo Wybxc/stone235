@@ -1025,3 +1025,46 @@ aside:has(#analysis:not([hidden])) {
 #analysis, aside {
   min-width: 0;
 }
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px,1vw,8px);
+  color: #766958;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#suggestion {
+  color: #00685e;
+  font-weight: 600;
+}
+#suggestion:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.verdict button {
+  width: 30px;
+  height: 34px;
+  font: 24px serif;
+}
+#prevMistake { margin-left: auto }
+#reviewProgress {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border: 0;
+  background: #a3835017;
+  accent-color: #97784d;
+}
+#reviewProgress::-webkit-progress-bar { background: transparent }
+#reviewProgress::-webkit-progress-value { background: #97784d }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  #trend {height:clamp(52px,7svh,76px)}
+  .verdict {font-size:clamp(11px,3.4vw,13px)}
+}

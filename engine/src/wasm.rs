@@ -42,6 +42,13 @@ impl Game {
     pub fn fast_move(&self) -> Option<usize> {
         search::fast_move(&self.0)
     }
+    // Side-to-move margin in half points and one optimal move.
+    // An exhausted budget is unknown, never a zero margin.
+    pub fn solve(&self, budget: usize) -> Vec<i32> {
+        search::solve(&self.0, budget)
+            .map(|(margin, point)| vec![margin, point as i32])
+            .unwrap_or_default()
+    }
     pub fn winner(&self) -> u8 {
         match adjudicate(&self.0, 200000) {
             Adjudication::FixedWinner(side) => side,

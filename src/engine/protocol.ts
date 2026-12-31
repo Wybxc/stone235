@@ -25,3 +25,19 @@ export interface Estimate {
   ownership: Float32Array
   final: boolean
 }
+
+export type Grade = '疑问手' | '失误' | '严重失误' | '败着' | '可多得' | '待确认'
+
+export interface Comment {
+  point: number
+  grade?: Grade
+  loss?: number
+  // Present only between the initial comparison and the rotated check.
+  pending?: number
+}
+
+export interface Inspect {
+  type: 'inspect'
+  index: number
+  prior?: Comment
+}

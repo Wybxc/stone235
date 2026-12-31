@@ -28,6 +28,7 @@ export function paint(
   player: Side,
   preview: number,
   ownership?: Float32Array,
+  suggested?: number,
 ) {
   const threats = showDanger ? position.threats : new Set<number>()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -93,6 +94,18 @@ export function paint(
       ownershipMark(x, y + (i === position.i ? 20 : 0), estimate, 23)
     }
     if (i === position.i) dot(ctx, x, y, 8, p === 1 ? '#ff7651' : '#ba331d')
+  }
+  if (suggested !== undefined) {
+    const x = 100 * ((suggested % 11) + 1)
+    const y = 100 * (Math.floor(suggested / 11) + 1)
+    ctx.beginPath()
+    ctx.arc(x, y, 31, 0, 2 * Math.PI)
+    ctx.lineWidth = 15
+    ctx.strokeStyle = '#fff8df'
+    ctx.stroke()
+    ctx.lineWidth = 9
+    ctx.strokeStyle = '#00756b'
+    ctx.stroke()
   }
 }
 
