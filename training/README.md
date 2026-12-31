@@ -11,7 +11,7 @@ cd training
 python -m pip install numpy safetensors
 sh build.sh
 DEVICE=musa python -u train.py runs/new --fresh
-python quantize.py runs/new/e56.safetensors runs/new/self58.dat runs/new/model.int8
+python quantize.py runs/new/e56.safetensors runs/new/self58.dat runs/new/model.int8 --review runs/new/review.int8
 ```
 
 `--fresh` 用随机权重启动同一套训练流程，前七轮逐步填满回放窗口。示例使用末轮自对弈数据作校准。它可以独立运行，训练起点和校准集与原实验不同，不能据此期待相同的权重或棋力。
@@ -28,7 +28,7 @@ python quantize.py runs/new/e56.safetensors runs/new/self58.dat runs/new/model.i
 
 ```sh
 DEVICE=musa python -u train.py runs/original
-python quantize.py runs/original/e56.safetensors runs/original/sp6.dat runs/original/model.int8
+python quantize.py runs/original/e56.safetensors runs/original/sp6.dat runs/original/model.int8 --review runs/original/review.int8
 ```
 
 ## 最后八轮
@@ -45,8 +45,8 @@ python quantize.py runs/original/e56.safetensors runs/original/sp6.dat runs/orig
 2. [数据](data.py) 取最近八批，每批留出前 4,096 个位置。第 49 轮使用第 44 至 51 批，第 56 轮使用第 51 至 58 批。每步随机抽取 256 个位置并做棋盘八向对称变换。
 3. [网络](model.py) 使用 32 个输入平面、64 通道和两处全局池化反馈。H、I、E 各有 6 个残差块，K 有 4 个。E 的训练参数共 488,457 个。
 4. [优化](optimize.py) 每轮重新建立 AdamW，学习率峰值为 0.00006。H、K 每轮各更新 900 次，I 更新 1,800 次，E 更新 3,600 次。除策略与价值外，还学习分差、终盘归属、五连、分支优势与对手下一手。每 10 步更新一次指数移动平均，作为下一轮起点。
-5. [导出](quantize.py) 取 E56 的轮内移动平均，丢弃训练辅助头，融合卷积与批归一化。从校准集按种子 11785 抽取 768 个位置，采用 0.18 倍协方差对角均值的正则项，迭代 5 次修正整数权重与缩放系数，打包为 INT8。
+5. [导出](quantize.py) 取 E56 的轮内移动平均，将分差和终盘归属头单独导出到 `review.int8`，丢弃其余辅助头，融合卷积与批归一化。从校准集按种子 11785 抽取 768 个位置，采用 0.18 倍协方差对角均值的正则项，迭代 5 次修正整数权重与缩放系数，打包为 INT8。
 
 已发布模型为 490,648 字节，SHA-256 为 `40265e63b35f5a63e9f514a2101a81930eee942c6e08dd3c6ceb0ed46fa12b5f`。该摘要可核对原权重的导出结果。重新训练时，设备和数值库的差异可能改变采样和后续棋谱。
 
-如需使用新模型，替换仓库内的 `engine/model.int8` 后在根目录运行 `npm run book` 重算开局库，再运行 `npm run build`。训练脚本不会自动覆盖现有模型。
+如需使用新模型，同时替换仓库内的 `engine/model.int8` 和 `engine/review.int8` 后在根目录运行 `npm run book` 重算开局库，再运行 `npm run build`。训练脚本不会自动覆盖现有模型。

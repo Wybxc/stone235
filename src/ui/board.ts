@@ -27,6 +27,7 @@ export function paint(
   showDanger: boolean,
   player: Side,
   preview: number,
+  ownership?: Float32Array,
 ) {
   const threats = showDanger ? position.threats : new Set<number>()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -36,6 +37,8 @@ export function paint(
     const x = 100 * ((i % 11) + 1),
       y = 100 * (((i / 11) | 0) + 1),
       p = position.b[i]
+    const estimate = ownership?.[i] ?? 0
+    if (!p && Math.abs(estimate) > 0.2) ownershipMark(x, y, estimate, 52)
     if (!p && i === mark) {
       dot(ctx, x, y, 34, '#fff6cf99')
       ctx.strokeStyle = '#b72e17'
@@ -86,6 +89,21 @@ export function paint(
       ctx.stroke()
       ctx.restore()
     }
+    if ((p === 1 && estimate < -0.2) || (p === 2 && estimate > 0.2)) {
+      ownershipMark(x, y + (i === position.i ? 20 : 0), estimate, 23)
+    }
     if (i === position.i) dot(ctx, x, y, 8, p === 1 ? '#ff7651' : '#ba331d')
   }
+}
+
+// Keep undecided intersections clear. A contrasting square on a stone
+// means the predicted owner differs from its current color.
+function ownershipMark(x: number, y: number, estimate: number, size: number) {
+  ctx.save()
+  ctx.globalAlpha = Math.abs(estimate)
+  ctx.fillStyle = estimate > 0 ? '#211f1c' : '#fffef8'
+  ctx.beginPath()
+  ctx.roundRect(x - size / 2, y - size / 2, size, size, size * 0.16)
+  ctx.fill()
+  ctx.restore()
 }

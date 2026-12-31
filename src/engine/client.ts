@@ -79,3 +79,5 @@ export class Task {
     else send()
   }
 }
+
+export { WorkerClass }

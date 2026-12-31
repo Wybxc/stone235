@@ -180,16 +180,38 @@ impl PolicyNet {
                     .iter()
                     .map(|&x| p.bias[0] + (x as f32 / UNIT) * p.scale[0]),
             );
-            let avg = std::array::from_fn::<_, 64, _>(|k| b[121 + k] as f32 / (121. * UNIT));
-            let h = std::array::from_fn::<_, 64, _>(|o| {
-                self.layers[self.depth + 1].linear(&avg, o).max(0.)
-            });
+            let h = self.value_hidden(&b[121..]);
             result.push(self.layers[self.depth + 2].linear(&h, 0).tanh())
         }
         result
     }
     pub fn infer(&self, x: &[f32]) -> Vec<f32> {
         let mut result = vec![];
+        self.for_each_board(x, |b| {
+            let mut compact = [0i32; 121 + CH];
+            let w = &self.layers[self.depth].weights;
+            for i in 0..121 {
+                for k in 0..CH {
+                    let a = b[pixel(i) + k] as i32;
+                    compact[i] += a * w[k] as i32;
+                    compact[121 + k] += a;
+                }
+            }
+            result.extend(self.heads(&compact));
+        });
+        result
+    }
+}
+
+impl PolicyNet {
+    fn value_hidden(&self, sums: &[i32]) -> [f32; CH] {
+        let avg = std::array::from_fn::<_, 64, _>(|k| sums[k] as f32 / (121. * UNIT));
+        let h = std::array::from_fn::<_, 64, _>(|o| {
+            self.layers[self.depth + 1].linear(&avg, o).max(0.)
+        });
+        h
+    }
+    fn for_each_board(&self, x: &[f32], mut consume: impl FnMut(&[i16])) {
         let mut a = vec![0; BOARD];
         let mut b = vec![0; BOARD];
         let mut c = vec![0; BOARD];
@@ -213,22 +235,9 @@ impl PolicyNet {
                 }
                 std::mem::swap(&mut b, &mut c);
             }
-            let mut compact = [0i32; 121 + CH];
-            let w = &self.layers[self.depth].weights;
-            for i in 0..121 {
-                for k in 0..CH {
-                    let a = b[pixel(i) + k] as i32;
-                    compact[i] += a * w[k] as i32;
-                    compact[121 + k] += a;
-                }
-            }
-            result.extend(self.heads(&compact));
+            consume(&b);
         }
-        result
     }
-}
-
-impl PolicyNet {
     fn pool(&self, a: &mut [i16], start: usize) {
         let mut x = [0i32; 64];
         for i in 0..121 {
@@ -263,3 +272,55 @@ mod windows;
 
 mod winograd;
 use winograd::Tiles;
+
+// Optional replay-only weights. The first 40 bytes carry the format and
+// SHA-256 of the companion policy net. Callers check the digest before use.
+#[wasm_bindgen]
+pub struct ReviewHeads {
+    ownership: Layer,
+    score: Layer,
+}
+
+#[wasm_bindgen]
+impl ReviewHeads {
+    #[wasm_bindgen(constructor)]
+    pub fn new(data: &[u8]) -> Result<ReviewHeads, JsError> {
+        if data.len() != 40 + 66 * (CH + 8) || &data[..8] != b"S235RVA1" {
+            return Err(JsError::new("Invalid review weights"));
+        }
+        let mut bytes = &data[40..];
+        Ok(Self {
+            ownership: Layer::read(&mut bytes, CH, 1),
+            score: Layer::read(&mut bytes, CH, 65),
+        })
+    }
+
+    // Each row: 65 score probabilities followed by 121 signed ownership
+    // estimates, all relative to the mover. Score bin i represents i - 31.5
+    // with both tails clipped. Ownership is E[own - opponent], not P(own).
+    pub fn infer(&self, net: &PolicyNet, x: &[f32]) -> Vec<f32> {
+        let mut result = Vec::with_capacity(x.len() / 2420 * 186);
+        net.for_each_board(x, |b| {
+            let mut sums = [0i32; CH];
+            let mut points = [0f32; 121];
+            for (i, point) in points.iter_mut().enumerate() {
+                let mut dot = 0;
+                for k in 0..CH {
+                    let v = b[pixel(i) + k] as i32;
+                    sums[k] += v;
+                    dot += v * self.ownership.weights[k] as i32;
+                }
+                *point =
+                    (self.ownership.bias[0] + dot as f32 / UNIT * self.ownership.scale[0]).tanh();
+            }
+            let hidden = net.value_hidden(&sums);
+            let logits = std::array::from_fn::<_, 65, _>(|j| self.score.linear(&hidden, j));
+            let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            let p = logits.map(|v| (v - max).exp());
+            let sum = p.iter().sum::<f32>();
+            result.extend(p.map(|v| v / sum));
+            result.extend(points);
+        });
+        result
+    }
+}

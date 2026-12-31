@@ -47,6 +47,7 @@ export default defineConfig(({ mode }) => ({
           return [
             '/src/engine/generated/stone235_bg.wasm',
             '/engine/model.int8',
+            '/engine/review.int8',
             '/engine/openings.bin',
           ].map((href) => ({
             tag: 'link',

@@ -2,7 +2,8 @@ import { CpuBatch } from './parallel'
 import { levels, recommendationLevel } from './levels'
 import { PolicyNet, Game, Frontier, initSync } from './generated/stone235'
 import { createGPU } from './gpu'
-import type { Request, Reply } from './protocol'
+import { evaluateReplay } from './review'
+import type { Request, Reply, ReviewRequest } from './protocol'
 
 let cpu: CpuBatch
 let initialized = false
@@ -109,7 +110,13 @@ async function choose(game: Game, request: Request): Promise<number | undefined>
   }
 }
 
-self.onmessage = async ({ data }: MessageEvent<Request>) => {
+self.onmessage = async ({ data }: MessageEvent<Request | ReviewRequest>) => {
+  if (data.type === 'review') {
+    // Replay runs in its own short-lived worker and never mutates the AI tree.
+    initSync({ module: data.module })
+    self.postMessage(evaluateReplay(data))
+    return
+  }
   const { module, moves, id, version, type } = data
   if (!initialized) {
     initSync({ module })

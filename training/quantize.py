@@ -1,6 +1,8 @@
 """S18 calibration and INT8 export for the browser."""
 
 import argparse
+import hashlib
+from pathlib import Path
 
 import numpy as np
 from safetensors.numpy import load_file
@@ -8,7 +10,7 @@ from safetensors.numpy import load_file
 from data import expand, record, states
 
 
-def f32(name):
+def f32(name, review=False):
     d = load_file(name)
     layers = []
     depth = sum(k.startswith("c.") for k in d)
@@ -27,6 +29,11 @@ def f32(name):
     ):
         size = 1 if layer in ["map", "v"] else 64
         layers.append((d[layer + ".weight"][:size], d[layer + ".bias"][:size]))
+    if review:
+        # Only the point ownership row and 65 score rows. Leave the two
+        # existing heads unchanged, including their calibration arithmetic.
+        for key, stop in [("map", 2), ("v", 66)]:
+            layers.append((d[key + ".weight"][1:stop], d[key + ".bias"][1:stop]))
     return layers, depth, ctx
 
 
@@ -91,8 +98,8 @@ def patches(y):
     )
 
 
-def calibrated(name, X, output):
-    layers, d, c = f32(name)
+def calibrated(name, X, output, review=None):
+    layers, d, c = f32(name, review is not None)
     result = [None] * len(layers)
 
     def layer(i, x, u):
@@ -124,12 +131,23 @@ def calibrated(name, X, output):
     layer(d, y, z)
     a, b = layer(d + 1, y.mean((1, 2)), z.mean((1, 2)))
     va, vb = layer(d + 2, a.clip(0), b.clip(0))
+    if review is not None:
+        layer(-2, y, z)
+        layer(-1, a.clip(0), b.clip(0))
     with open(output, "wb") as f:
         f.write(b"S235N" + bytes([1, d, 3]))
-        for s, b, q in result:
+        for s, b, q in result[: d + 7]:
             for v in (s, b, q):
                 assert np.isfinite(v).all()
                 v.tofile(f)
+    if review is not None:
+        with open(review, "wb") as f:
+            f.write(b"S235RVA1")
+            f.write(hashlib.sha256(Path(output).read_bytes()).digest())
+            for head in result[-2:]:
+                for v in head:
+                    assert np.isfinite(v).all()
+                    v.tofile(f)
     print(
         name,
         "calibration value MAE",
@@ -143,8 +161,11 @@ if __name__ == "__main__":
     parser.add_argument("weights")
     parser.add_argument("calibration", help="Self-play .dat file")
     parser.add_argument("output")
+    parser.add_argument("--review", help="Output a separate pair of replay heads")
     parser.add_argument("--samples", type=int, default=768)
     args = parser.parse_args()
     a = np.memmap(args.calibration, dtype=record, mode="r")
     ids = np.random.default_rng(11785).choice(len(a), args.samples, replace=False)
-    calibrated(args.weights, states(a[ids]).reshape(-1, 11, 11, 20), args.output)
+    calibrated(
+        args.weights, states(a[ids]).reshape(-1, 11, 11, 20), args.output, args.review
+    )

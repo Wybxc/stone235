@@ -1,3 +1,4 @@
+import { analysis } from './analysis'
 import { landscape } from './artwork'
 import { network } from './online/controller'
 import { view } from './online/view-model'
@@ -41,9 +42,16 @@ export function controls(module: WebAssembly.Module) {
     hints = false,
     hover = -1,
     mark = -1
+  const reviewAI = analysis(module, seek, draw)
   const main = document.querySelector('main')!
   const atHome = () => main.classList.contains('home')
   function showHome(keep = false) {
+    if (replay) {
+      replay.stop()
+      replay = undefined
+      reviewAI.close()
+      tools(true)
+    }
     cancel()
     search.dispose()
     proof.cancel()
@@ -83,7 +91,13 @@ export function controls(module: WebAssembly.Module) {
     () => {
       s = net.match!.game
       if (!replay) showGame()
-      else analyzeEnding()
+      else {
+        if (!s.over) {
+          reviewAI.close()
+          draw()
+        }
+        analyzeEnding()
+      }
     },
     async () => {
       const pending = ending
@@ -104,7 +118,15 @@ export function controls(module: WebAssembly.Module) {
   const canHint = () => allowsHints() && !s.paused && canPlay()
   function draw() {
     const preview = hover >= 0 && canPlay() ? s.preview(hover, danger) : 0
-    paint(replay ? replay.frames[replay.index] : s.current, mark, hover, danger, s.player, preview)
+    paint(
+      replay ? replay.frames[replay.index] : s.current,
+      mark,
+      hover,
+      danger,
+      s.player,
+      preview,
+      reviewAI.ownership(),
+    )
   }
   function scores(n: number, active: number) {
     document.querySelectorAll('.row').forEach((row, i) => {
@@ -231,6 +253,7 @@ export function controls(module: WebAssembly.Module) {
       (m.taken.length ? ' 提' + m.taken.length : '')
     $('count').textContent = n + ' / ' + last + ' 手'
     scores(n, n ? m.p : 0)
+    reviewAI.render()
     draw()
   }
   function seek(n: number) {
@@ -246,6 +269,9 @@ export function controls(module: WebAssembly.Module) {
     replay = new Replay(s, hints, mark, net.match?.side)
     cancel()
     tools(false)
+    if (s.over || (!net.match && (s.bot(1) || s.bot(2)))) {
+      void reviewAI.open(replay)
+    }
     board.style.cursor = 'default'
     progress.max = String(s.last)
     renderReplay()
@@ -253,6 +279,7 @@ export function controls(module: WebAssembly.Module) {
   }
   $('returnGame').onclick = () => {
     replay?.stop()
+    reviewAI.close()
     const saved = replay
     replay = undefined
     tools(true)
@@ -375,6 +402,7 @@ export function controls(module: WebAssembly.Module) {
   window.onresize = () => {
     if (atHome()) return showHome(!button('continueLocal').hidden)
     resize()
+    reviewAI.render()
     draw()
   }
   showHome()

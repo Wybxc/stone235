@@ -116,6 +116,15 @@
               >首页
             </button>
           </div>
+          <section id="analysis" hidden aria-label="复盘分析">
+            <div class="forecast">
+              <span id="forecastLabel">预计分差</span><strong id="margin"></strong>
+              <button type="button" id="ownership" role="switch" aria-checked="true">
+                <i aria-hidden="true"></i>终盘归属
+              </button>
+            </div>
+            <canvas id="trend" role="img" aria-label="分差走势，黑方在上，白方在下"></canvas>
+          </section>
           <div id="timeline" hidden>
             <input id="progress" type="range" min="0" step="1" aria-label="回放手数" />
             <button id="returnGame">退出回放</button>

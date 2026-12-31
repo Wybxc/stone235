@@ -971,3 +971,57 @@ aside:has(#connection:not([hidden])) #art {
   border-radius: 7px;
   padding: 7px;
 }
+
+aside:has(#analysis:not([hidden])) #art {
+  display: none;
+}
+aside:has(#analysis:not([hidden])) {
+  gap: clamp(10px, 2vh, 20px);
+}
+.forecast {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #766958;
+  font-size: 13px;
+}
+#margin {
+  font: 600 18px var(--serif);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#ownership {
+  gap: 7px;
+  margin-left: auto;
+  padding: 9px 1px;
+  font-size: 13px;
+}
+#ownership i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #877560;
+  border-radius: 3px;
+}
+#ownership[aria-checked='true'] {
+  color: var(--red);
+}
+#ownership[aria-checked='true'] i {
+  background: linear-gradient(135deg, #2d271f 50%, #fffdf5 50%);
+}
+#trend {
+  display:block;
+  width:100%;
+  height:clamp(82px,13vh,126px);
+  background: #a3835017;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  aside:has(#analysis:not([hidden])) {gap: 7px}
+  #trend {height:clamp(60px,9svh,92px)}
+}
+#analysis, aside {
+  min-width: 0;
+}
