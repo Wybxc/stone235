@@ -1,7 +1,8 @@
 import WorkerClass from './worker?worker'
 import { loadWeights } from './assets'
 import type { Request, Reply } from './protocol'
-import { OpeningBook, openingKey } from './openings'
+import { OpeningBook } from './openings'
+import { inverse, transform } from './variation'
 
 export class Task {
   private book = new OpeningBook()
@@ -30,14 +31,17 @@ export class Task {
     moves: Uint8Array,
     receive: (value: number) => void,
     difficulty?: number,
+    seed?: number,
   ) {
     this.cancel()
     const worker = (this.worker ??= new WorkerClass())
     this.busy = true
-    const key = type === 'search' ? openingKey(moves, difficulty) : undefined
+    const plan = this.book.plan(moves, type === 'search' ? difficulty : undefined, seed)
+    const { key } = plan
     const request: Request = {
       type,
-      moves,
+      moves: plan.moves,
+      alternative: plan.alternative,
       difficulty,
       id: ++this.id,
       version: this.version(),
@@ -52,7 +56,8 @@ export class Task {
       if (data.type !== type) return
       this.busy = false
       if (type === 'prove') this.dispose()
-      if (data.version === this.version()) receive(data.value)
+      if (data.version === this.version())
+        receive(plan.symmetry ? transform(data.value, inverse(plan.symmetry)) : data.value)
     }
     const current = () =>
       worker === this.worker &&

@@ -4,6 +4,7 @@ export type Request = {
   type: 'search' | 'prove'
   difficulty?: number
   opening?: Uint8Array
+  alternative?: number[]
   weights?: Uint8Array
   moves: Uint8Array
   module: WebAssembly.Module

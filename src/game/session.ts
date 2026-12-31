@@ -16,6 +16,7 @@ export class Session {
   private history: Frame[] = [this.frame(-1, 2, new Uint8Array())]
   private controllers: Record<Side, Controller> = { 1: 'human', 2: 'bot' }
   difficulty: Record<Side, number> = { 1: defaultLevel, 2: defaultLevel }
+  openingSeed = 0
   version = 0
   finishing = false
   paused = false
@@ -61,6 +62,7 @@ export class Session {
     }
   }
   start(black: Controller, white: Controller) {
+    this.openingSeed = crypto.getRandomValues(new Uint32Array(1))[0]
     this.controllers = { 1: black, 2: white }
     this.restore(0)
     this.paused = false

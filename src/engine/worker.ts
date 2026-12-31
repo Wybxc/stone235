@@ -110,7 +110,13 @@ async function choose(game: Game, request: Request): Promise<number | undefined>
     }
     if (opening && tree.rejected()) return choose(game, { ...request, opening: undefined })
     if (opening && previous && moves.length < 19) tree.keep(previous, 8192)
-    return tree.point()
+    const best = tree.point()
+    // A book nomination is valid only after live search reproduces both
+    // finalists and their scores. A stale record cannot force a move.
+    const pair = request.alternative
+    if (!opening || !pair || best !== pair[0]) return best
+    const fresh = tree.finalists()
+    return fresh.length === 4 && fresh.every((v, i) => v === pair[i]) ? fresh[1] : best
   } finally {
     tree.free()
   }

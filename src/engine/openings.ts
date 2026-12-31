@@ -1,6 +1,7 @@
 import bookURL from '../../engine/openings.bin?url'
 import { bytes } from './assets'
 import { unpackBook } from './book-format'
+import { openingDraw, transform, variedPoint } from './variation'
 import { levels } from './levels'
 
 declare const __OPENING_SIGNATURE__: string
@@ -18,12 +19,36 @@ export function openingKey(moves: Uint8Array, difficulty?: number) {
 }
 
 let builtIn = new Map<string, Uint8Array>()
+let finalists = new Map<string, number[]>()
 export async function loadBook() {
   try {
-    builtIn = unpackBook(await bytes(bookURL), __OPENING_SIGNATURE__)
+    const pairs = new Map<string, number[]>()
+    builtIn = unpackBook(await bytes(bookURL), __OPENING_SIGNATURE__, pairs)
+    finalists = pairs
   } catch {
     // A slow or missing opening book must never delay a move.
   }
+}
+
+// Only bundled checkpoints enable variety. Local storage changes the cost,
+// never which moves are eligible. A miss uses the original board orientation.
+function openingPlan(moves: Uint8Array, difficulty?: number, seed?: number) {
+  const key = openingKey(moves, difficulty)
+  if (key && seed !== undefined) {
+    const symmetry = seed & 7
+    const oriented = moves.map((point) => transform(point, symmetry))
+    const orientedKey = openingKey(oriented, difficulty)!
+    const pair = finalists.get(orientedKey)
+    if (pair) {
+      const alternative =
+        variedPoint(pair[0], pair, moves.length, difficulty === 4, openingDraw(seed, oriented)) ===
+        pair[1]
+          ? pair
+          : undefined
+      return { moves: oriented, key: orientedKey, symmetry, alternative }
+    }
+  }
+  return { moves, key, symmetry: 0, alternative: undefined }
 }
 
 function loadLocal() {
@@ -54,6 +79,18 @@ function loadLocal() {
 // to the Worker and needs a fresh search of both remaining candidates.
 export class OpeningBook {
   private local?: Map<string, string>
+  private seed?: number
+  private ready = false
+
+  // Freeze availability on the first computer move, including when an
+  // asynchronous download finishes between a move and an undo.
+  plan(moves: Uint8Array, difficulty?: number, seed?: number) {
+    if (difficulty && seed !== undefined && this.seed !== seed) {
+      this.seed = seed
+      this.ready = builtIn.size > 0
+    }
+    return openingPlan(moves, difficulty, this.ready ? seed : undefined)
+  }
 
   lookup(key: string) {
     const base = builtIn.get(key)

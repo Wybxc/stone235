@@ -27,7 +27,7 @@ export function openingDefines() {
     if (statSync(file).size > 1_000_000) throw Error(file + ' exceeds 1 MB')
   }
   const book = readFileSync('engine/openings.bin')
-  const header = 'S235R1' + signature
+  const header = 'S235R2' + signature
   if (book.subarray(0, header.length).toString() !== header)
     console.warn('Ignoring stale opening book. Current search signature is ' + signature)
   return {

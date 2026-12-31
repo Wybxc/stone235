@@ -185,6 +185,7 @@ export function controls(module: WebAssembly.Module) {
         }
       },
       s.bot() ? s.difficulty[s.player] : undefined,
+      s.openingSeed,
     )
   }
   function refresh(saved?: Replay) {

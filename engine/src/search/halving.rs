@@ -177,6 +177,7 @@ pub struct Halving {
     previous: Frontier,
     transferred: usize,
     answer: Option<usize>,
+    finalists: Option<[f32; 4]>,
 }
 impl Halving {
     pub(crate) fn new(pos: &Position, budget: usize, temperature: f32, seed: u32) -> Self {
@@ -205,6 +206,7 @@ impl Halving {
             previous: Frontier::default(),
             transferred: 0,
             answer,
+            finalists: None,
         }
     }
     fn value(&self, e: &Edge) -> f32 {
@@ -381,6 +383,16 @@ impl Halving {
         }
         self.prior_visits += self.round_size / n;
         ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+        if n == 2 && self.book.is_some() {
+            let first = &self.tree[0].edges[ranked[0].0];
+            let second = &self.tree[0].edges[ranked[1].0];
+            self.finalists = Some([
+                first.point() as f32,
+                second.point() as f32,
+                self.value(first) - self.value(second),
+                ranked[0].1 - ranked[1].1,
+            ]);
+        }
         self.candidates = ranked[..(n / 2).max(1)].iter().map(|pair| pair.0).collect();
     }
     // Even cache hits wait until the same logical batch ends. Resolve
@@ -480,6 +492,10 @@ impl Halving {
                 data,
             ))
         }
+    }
+    // Winner, runner-up, value gap and log-ranking gap after equal visits.
+    pub fn finalists(&self) -> Vec<f32> {
+        self.finalists.map(Vec::from).unwrap_or_default()
     }
     pub fn recorded_rounds(&self) -> usize {
         self.book.as_ref().map_or(0, |b| b.stored())
