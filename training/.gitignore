@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.ruff_cache/
+runs/
+*.so
+*.dat
+*.q
+*.safetensors
+*.int8
+*.safetensors.partial

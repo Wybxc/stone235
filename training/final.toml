@@ -1,0 +1,38 @@
+# E56, final training stage. Teacher letters refer to the preceding round.
+start = 49
+end = 56
+teachers = "hikihiki"
+games = 704
+window = 8
+holdout = 4096
+rate_micros = 60
+play_seed = 811711
+play_stride = 10813
+fit_seed = 41720
+
+[steps]
+h = 900
+k = 900
+i = 1800
+e = 3600
+
+[loss]
+td = 0.55
+aux = 0.28
+look = 0.12
+margin = 0.40
+
+[search]
+width = 32
+cp = 16.0
+fpu = 0.035
+temp = 0.8
+reduce = 0.04
+[search.odd]
+budget = 384
+scale = 104
+noise = 1.20
+[search.even]
+budget = 512
+scale = 80
+noise = 1.05

@@ -4,7 +4,7 @@
 
 二攻三活五得棋是一种原创的双人策略棋。双方在 11 路棋盘上交替落子，通过连接、夹击和做活争夺空间。每形成一组五连就得到一分，对局继续，直到棋盘填满或双方连续停着。
 
-[在线对弈](https://stone235.wybxc.cc/) · [完整棋规](docs/rules.md) · [棋理](docs/strategy.md) · [引擎设计](docs/engine.md)
+[在线对弈](https://stone235.wybxc.cc/) · [完整棋规](docs/rules.md) · [棋理](docs/strategy.md) · [引擎设计](docs/engine.md) · [神经网络训练](training/README.md)
 
 ## 棋规与棋理
 
