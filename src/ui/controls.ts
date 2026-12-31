@@ -13,8 +13,25 @@ export function controls(module: WebAssembly.Module) {
   let ending:
     { session: Session; version: number; winner: number; completed: Promise<void> } | undefined
   const proven = () => ending?.session === s && ending.version === s.version && !!ending.winner
-  const search = new Task(module, () => s.version),
-    proof = new Task(module, () => s.version)
+  // Each move gets a fresh tree. Both colors can share the model and device.
+  const search = new Task(
+    module,
+    () => s.version,
+    () => {
+      if (s.bot()) {
+        s.paused = true
+        refresh()
+        $('turn').textContent = 'AI 加载失败'
+        resume.textContent = '重试'
+      } else {
+        hints = false
+        hint.setAttribute('aria-pressed', 'false')
+        hint.querySelector('span')!.textContent = '重试推荐'
+      }
+    },
+  )
+  const proof = new Task(module, () => s.version)
+
   const hint = button('hint'),
     finish = button('finish'),
     resume = button('resume')
@@ -28,6 +45,7 @@ export function controls(module: WebAssembly.Module) {
   const atHome = () => main.classList.contains('home')
   function showHome(keep = false) {
     cancel()
+    search.dispose()
     proof.cancel()
     ending = undefined
     if (s.finishing) s.stopFinish()
@@ -129,15 +147,20 @@ export function controls(module: WebAssembly.Module) {
     if (net.match || s.finishing || s.over || s.paused || (!s.bot() && (!hints || mark >= 0)))
       return
     const start = performance.now()
-    search.run('search', s.moves, (i) => {
-      if (s.bot())
-        timer = window.setTimeout(() => put(i), Math.max(0, 520 - performance.now() + start))
-      else {
-        mark = i
-        label.textContent = '隐藏推荐'
-        draw()
-      }
-    })
+    search.run(
+      'search',
+      s.moves,
+      (i) => {
+        if (s.bot())
+          timer = window.setTimeout(() => put(i), Math.max(0, 520 - performance.now() + start))
+        else {
+          mark = i
+          label.textContent = '隐藏推荐'
+          draw()
+        }
+      },
+      s.bot() ? s.difficulty[s.player] : undefined,
+    )
   }
   function refresh(saved?: Replay) {
     cancel()
@@ -183,7 +206,7 @@ export function controls(module: WebAssembly.Module) {
     board.style.cursor = canPlay() ? 'pointer' : 'default'
     draw()
     analyze()
-    if (s.over) return
+    if (s.over) return search.dispose()
     if (s.finishing) {
       showFinish(true)
       timer = window.setTimeout(() => {
@@ -274,6 +297,7 @@ export function controls(module: WebAssembly.Module) {
       void net.match.request('undo')
       return
     }
+    search.dispose()
     s.undo()
     refresh()
   }

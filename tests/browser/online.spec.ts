@@ -1,5 +1,5 @@
 import { expect, test, type WebSocketRoute } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 test.use({ offline: false })
 test('two peers prepare, play, review a live change, reconnect and swap seats', async ({
@@ -10,11 +10,13 @@ test('two peers prepare, play, review a live change, reconnect and swap seats', 
   const sockets = new Map<string, WebSocketRoute>()
   async function open(url: string) {
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
-    await p.route('**/*', (route) =>
-      route.request().url().startsWith(origin)
-        ? route.fulfill({ path: 'dist/index.html', contentType: 'text/html' })
-        : route.abort(),
-    )
+    const resources = new Set(readdirSync('dist/assets').map((file) => '/assets/' + file))
+    await p.route('**/*', (route) => {
+      const url = new URL(route.request().url())
+      if (url.origin !== new URL(origin).origin) return route.abort()
+      if (resources.has(url.pathname)) return route.fulfill({ path: 'dist' + url.pathname })
+      return route.fulfill({ path: 'dist/index.html', contentType: 'text/html' })
+    })
     await p.addInitScript(() => {
       window.RTCPeerConnection = class extends RTCPeerConnection {
         constructor() {
@@ -22,7 +24,7 @@ test('two peers prepare, play, review a live change, reconnect and swap seats', 
         }
       }
     })
-    await p.routeWebSocket('wss://**', (ws) => {
+    await p.routeWebSocket(/^wss:\/\//, (ws) => {
       if (ws.url().includes('0'.repeat(32))) {
         void ws.close({ code: 4002 })
         return

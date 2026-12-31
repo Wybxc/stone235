@@ -24,5 +24,5 @@ if [ "$(wasm-bindgen --version 2>/dev/null || true)" != "wasm-bindgen $version" 
     cargo install wasm-bindgen-cli --locked --version "=$version" --root "$root"
   fi
 fi
-cargo build --manifest-path engine/Cargo.toml --locked --release --target wasm32-unknown-unknown
+RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+simd128" cargo build --manifest-path engine/Cargo.toml --locked --release --target wasm32-unknown-unknown
 wasm-bindgen engine/target/wasm32-unknown-unknown/release/stone235.wasm --target web --omit-default-module-path --out-dir src/engine/generated

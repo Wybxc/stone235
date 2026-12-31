@@ -6,7 +6,7 @@ const endgame: number[] = JSON.parse(readFileSync('tests/fixtures/endgame.json',
 test.beforeEach(async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
-  await page.goto(process.env.STONE_URL || pathToFileURL('dist/index.html').href)
+  await page.goto(process.env.STONE_URL || pathToFileURL('dist-offline/index.html').href)
   await expect(page.locator('#local')).toBeVisible()
   await expect(page.locator('#board')).toBeHidden()
   expect(errors).toEqual([])
@@ -54,4 +54,28 @@ test('play to a forced outcome, finish, replay and undo', async ({ page }) => {
   await page.locator('#returnGame').click()
   await page.locator('#undo').click()
   await expect(page.locator('#finish')).toBeVisible()
+})
+
+test('two local computers keep independent difficulty levels across moves and undo', async ({
+  page,
+}) => {
+  await page.locator('#local').click()
+  const black = page.getByLabel('黑方电脑难度')
+  const white = page.getByLabel('白方电脑难度')
+  await expect(black).toBeHidden()
+  await page.check('input[name=black][value=bot]')
+  await expect(black.locator('option')).toHaveText(['入门', '普通', '高手', '宗师'])
+  await expect(white.locator('option')).toHaveText(['入门', '普通', '高手', '宗师'])
+  await expect(black).toHaveValue('2')
+  await expect(white).toHaveValue('2')
+  await black.selectOption('1')
+  await white.selectOption('3')
+  await page.click('#settings button')
+  await expect(page.locator('#count')).toHaveText(/第 [456] 手/, { timeout: 15000 })
+  await page.click('#undo')
+  await expect(page.locator('#turn')).toHaveText('已暂停')
+  await page.click('#homeButton')
+  await page.click('#local')
+  await expect(black).toHaveValue('1')
+  await expect(white).toHaveValue('3')
 })

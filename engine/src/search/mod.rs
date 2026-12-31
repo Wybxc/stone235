@@ -1,8 +1,13 @@
 mod mcts;
+mod net;
 mod policy;
 mod rollout;
 mod solver;
+mod tactics;
+mod value;
+mod weights;
 use crate::game::*;
+pub use mcts::Engine;
 
 #[derive(Debug, PartialEq)]
 pub struct SearchResult {
@@ -32,40 +37,23 @@ impl SearchOptions {
     }
 }
 
-pub fn solve(pos: &Position, mut budget: usize) -> Option<(i32, usize)> {
-    solver::solve(
-        pos.board(),
-        pos.player,
-        &mut pos.history.clone(),
-        -999,
-        999,
-        false,
-        &mut budget,
-        0,
-    )
+pub fn solve(pos: &Position, budget: usize) -> Option<(i32, usize)> {
+    solver::exact(pos, budget)
 }
 pub fn search(pos: &Position, options: &SearchOptions) -> Option<SearchResult> {
-    if pos.over() || options.iterations == 0 {
-        return None;
-    }
-    if empty(pos.board()).count_ones() <= 7 {
-        if let Some((_, point)) = solve(pos, options.solve_budget) {
-            return Some(SearchResult { point, playouts: 0 });
-        }
-    }
-    Some(mcts::search(
-        pos.history.clone(),
-        pos.player,
-        options.iterations,
-        options.seed,
-    ))
+    Engine::default().search(pos, options)
 }
 pub fn fast_move(pos: &Position) -> Option<usize> {
     let b = pos.board();
     policy::Map::new()
-        .order(b, pos.player)
+        .rank(b, pos.player, true)
         .into_iter()
         .rev()
         .find(|&(i, _)| play(b, pos.player, i, &pos.history).is_some())
         .map(|(i, _)| i)
 }
+
+#[cfg(target_arch = "wasm32")]
+pub mod halving;
+#[cfg(target_arch = "wasm32")]
+pub mod network;

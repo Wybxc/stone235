@@ -1,5 +1,6 @@
 .build/
 dist/
+dist-offline/
 node_modules/
 .DS_Store
 .env*

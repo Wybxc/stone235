@@ -83,6 +83,11 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+button,
+.choice label,
+.difficulty select {
+  -webkit-tap-highlight-color: transparent;
+}
 button {
   cursor: pointer;
   background: none;
@@ -942,4 +947,27 @@ aside:has(#connection:not([hidden])) #art {
 }
 #exitMatch {
   color: var(--red);
+}
+
+.difficulty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 7px;
+  gap: 12px;
+  font-size: 14px;
+  color: #766958;
+}
+.side:has(input[value='human']:checked) + .difficulty {
+  display: none;
+}
+.difficulty select {
+  width: min(175px, 55%);
+  font: inherit;
+  text-align: center;
+  color: var(--ink);
+  background: #fffaf075;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px;
 }

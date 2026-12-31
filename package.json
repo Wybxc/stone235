@@ -9,15 +9,19 @@
   },
   "scripts": {
     "wasm": "sh scripts/wasm.sh",
+    "book": "npm run wasm && node --experimental-strip-types scripts/rebuild-openings.mjs",
     "dev": "npm run wasm && vite",
     "check": "tsc --noEmit",
     "build": "npm run wasm && npm run check && vite build",
+    "build:offline": "npm run wasm && npm run check && vite build --mode offline",
+    "preview": "vite preview",
     "test": "npm run wasm && npm run check && rustup run stable cargo test --locked --manifest-path engine/Cargo.toml && vitest run",
-    "test:browser": "npm run build && playwright test"
+    "test:browser": "npm run build && vite build --mode offline && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
+    "@webgpu/types": "^0.1.74",
     "marked": "^16.4.2",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",

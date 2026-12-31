@@ -1,0 +1,6 @@
+*.rs text eol=lf
+*.ts text eol=lf
+Cargo.toml text eol=lf
+Cargo.lock text eol=lf
+*.bin binary
+*.int8 binary

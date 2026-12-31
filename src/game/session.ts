@@ -1,3 +1,4 @@
+import { defaultLevel } from '../engine/levels'
 import { Game } from '../engine/generated/stone235'
 export type Side = 1 | 2
 export type Controller = 'human' | 'bot'
@@ -14,6 +15,7 @@ export class Session {
   private game = new Game([])
   private history: Frame[] = [this.frame(-1, 2, new Uint8Array())]
   private controllers: Record<Side, Controller> = { 1: 'human', 2: 'bot' }
+  difficulty: Record<Side, number> = { 1: defaultLevel, 2: defaultLevel }
   version = 0
   finishing = false
   paused = false
