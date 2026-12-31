@@ -15,6 +15,9 @@ test.beforeEach(async ({ page }) => {
 test('search survives offline startup, cancellation and replay', async ({ page }) => {
   await page.locator('#local').click()
   await page.locator('#settings button').click()
+  await expect(page.locator('#hint')).toBeEnabled()
+  await page.click('#hint')
+  await expect(page.locator('#hint')).toHaveAttribute('aria-pressed', 'true')
   const board = page.locator('#board')
   await board.click()
   await page.locator('#undo').click()
@@ -34,6 +37,8 @@ test('play to a forced outcome, finish, replay and undo', async ({ page }) => {
   await page.locator('input[name=white][value=human]').check()
   await page.locator('#settings button').click()
   const board = page.locator('#board')
+  await expect(page.locator('#hint')).toBeHidden()
+  await expect(page.locator('#hint')).toBeDisabled()
   const box = (await board.boundingBox())!
   for (const i of endgame) {
     await page.mouse.click(

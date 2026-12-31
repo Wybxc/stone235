@@ -8,4 +8,4 @@ export const levels = [
   { label: '宗师', visits: 65536, temperature: 0 },
 ] as const
 export const defaultLevel = 2
-export const recommendationLevel = 3
+export const recommendationLevel = 4

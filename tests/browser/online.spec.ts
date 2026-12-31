@@ -90,6 +90,11 @@ test('two peers prepare, play, review a live change, reconnect and swap seats', 
   await expect(a.locator('#begin')).toBeDisabled()
   await b.click('#readyButton')
   await a.click('#begin')
+  for (const p of [a, b]) {
+    await expect(p.locator('#board')).toBeVisible()
+    await expect(p.locator('#hint')).toBeHidden()
+    await expect(p.locator('#hint')).toBeDisabled()
+  }
   await expect(a.locator('#turn')).toHaveText('轮到你')
   await a.click('#board')
   await expect(b.locator('#turn')).toHaveText('轮到你')

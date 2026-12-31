@@ -100,6 +100,8 @@ export function controls(module: WebAssembly.Module) {
   )
   const canPlay = () =>
     !atHome() && !replay && !s.finishing && !s.over && !s.bot() && (!net.match || net.match.canMove)
+  const allowsHints = () => !net.match && !s.same
+  const canHint = () => allowsHints() && !s.paused && canPlay()
   function draw() {
     const preview = hover >= 0 && canPlay() ? s.preview(hover, danger) : 0
     paint(replay ? replay.frames[replay.index] : s.current, mark, hover, danger, s.player, preview)
@@ -144,8 +146,8 @@ export function controls(module: WebAssembly.Module) {
     const label = hint.querySelector('span')!
     hint.setAttribute('aria-pressed', String(hints))
     label.textContent = hints ? (mark < 0 ? '计算中…' : '隐藏推荐') : 'AI 推荐'
-    if (net.match || s.finishing || s.over || s.paused || (!s.bot() && (!hints || mark >= 0)))
-      return
+    if (net.match || s.finishing || s.over || s.paused) return
+    if (!s.bot() && (!canHint() || !hints || mark >= 0)) return
     const start = performance.now()
     search.run(
       'search',
@@ -164,7 +166,7 @@ export function controls(module: WebAssembly.Module) {
   }
   function refresh(saved?: Replay) {
     cancel()
-    if (saved) {
+    if (saved && canHint()) {
       mark = saved.mark
       hints = saved.hints
     }
@@ -201,8 +203,8 @@ export function controls(module: WebAssembly.Module) {
 
     resume.hidden = s.over || s.finishing || (!s.paused && !(s.same && s.bot()))
     resume.textContent = s.paused ? '继续' : '暂停'
-    hint.hidden = !!match || !resume.hidden
-    hint.disabled = !canPlay()
+    hint.hidden = !allowsHints() || !resume.hidden
+    hint.disabled = !canHint()
     board.style.cursor = canPlay() ? 'pointer' : 'default'
     draw()
     analyze()
@@ -282,6 +284,7 @@ export function controls(module: WebAssembly.Module) {
     refresh()
   }
   hint.onclick = () => {
+    if (!canHint()) return
     hints = !hints
     mark = hover = -1
     search.cancel()
